@@ -1,0 +1,35 @@
+# Local environment configuration
+.env
+
+# Ren'Py compiled files
+*.rpyc
+*.rpymc
+*.rpyb
+
+# Python compiled files & bytecode
+*.pyc
+*.pyo
+__pycache__/
+
+# Coverage & test output
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+lint_output.txt
+errors.txt
+traceback.txt
+log.txt
+
+# Ren'Py save games & runtime data
+saves/
+game/saves/
+
+# IDE & Editor folders
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.swp
