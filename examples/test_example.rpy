@@ -48,13 +48,13 @@ label example_rollback_test_label:
         $ example_sentinel.phase = "mutated"
         $ renpy.rollback()
     elif example_sentinel.phase == "mutated":
-        assert example_score == 50, "Rollback failed: score did not revert to checkpoint state"
+        $ assert example_score == 50, "Rollback failed: score did not revert to checkpoint state"
         $ example_sentinel.phase = "init"
         $ renpy.return_statement()
 
 testsuite rollback_tests:
     testcase test_rollback_checkpoint:
-        call example_rollback_test_label
+        $ renpy.call_in_new_context("example_rollback_test_label")
         $ pause 0.01
 
 # -----------------------------------------------------------------------------

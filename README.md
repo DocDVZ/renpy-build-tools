@@ -104,7 +104,7 @@ YourRenpyProject/
 | `python manage.py run` | Launches the game locally. |
 | `python manage.py lint` | Executes Ren'Py's built-in static analysis syntax and label checks. |
 | `python manage.py check` | Executes custom static analysis (asset integrity & save/rollback bug detector). |
-| `python manage.py clean [-v]` | Cleans compiled `.rpyc`, `.pyc`, and `.coverage` files across the project and reports space freed. |
+| `python manage.py clean [-v]` | Cleans compiled `.rpyc` and `.pyc` files across the project and reports space freed. |
 | `python manage.py warp <file:line>` | Launches the engine and warps directly to a script file and line number (e.g. `game/scripts/scenes/hub.rpy:45`). |
 | `python manage.py test [suite]` | Runs automated tests with real-time output streaming and auto-termination. |
 | `python manage.py setup` | Registers `.githooks/` in Git configuration (`core.hooksPath`) and runs environment verification. |
@@ -118,7 +118,6 @@ YourRenpyProject/
 
 ### Test Runner Flags:
 - `--exclude-e2e`: Runs all unit test suites while skipping spatial E2E screen UI suites (uses name matching).
-- `--cov` / `--coverage`: Enables code coverage collection via `coverage.py`.
 - `--timeout <seconds>`: Sets the maximum execution timeout before auto-terminating (default: 30s).
 - `--no-kill`: Keeps the Ren'Py engine alive after test completion for visual inspection.
 
