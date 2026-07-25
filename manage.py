@@ -197,7 +197,7 @@ def discover_test_suites(exclude_e2e: bool = False) -> list[str]:
         suites = [s for s in suites if "e2e" not in s.lower()]
     return suites
 
-def cmd_test_single(test_suite: str, no_kill: bool = False, timeout: float = None, coverage: bool = False) -> bool:
+def cmd_test_single(test_suite: str, no_kill: bool = False, timeout: float = None) -> bool:
     """Executes a single test suite with timeout and auto-termination. Returns True if passed."""
     if timeout is None:
         timeout = get_default_timeout()
@@ -207,28 +207,10 @@ def cmd_test_single(test_suite: str, no_kill: bool = False, timeout: float = Non
     renpy_py = paths["renpy_py"]
     
     proc_env = os.environ.copy()
-    if coverage:
-        source_dir = get_game_dir()
-        cmd = [python_exe, "-m", "coverage", "run", "--parallel-mode", f"--source={source_dir}", renpy_py, PROJECT_DIR, "test", test_suite]
-        pp_parts = [p for p in sys.path if "site-packages" in p or "dist-packages" in p]
-        try:
-            import coverage as cov_module
-            cov_pkg_dir = os.path.dirname(os.path.dirname(cov_module.__file__))
-            if cov_pkg_dir not in pp_parts:
-                pp_parts.insert(0, cov_pkg_dir)
-        except ImportError:
-            pass
-        if pp_parts:
-            existing_pp = proc_env.get("PYTHONPATH", "")
-            if existing_pp:
-                pp_parts.append(existing_pp)
-            proc_env["PYTHONPATH"] = os.path.pathsep.join(pp_parts)
-    else:
-        cmd = [python_exe, renpy_py, PROJECT_DIR, "test", test_suite]
+    cmd = [python_exe, renpy_py, PROJECT_DIR, "test", test_suite]
 
     mode_str = " (no-kill mode)" if no_kill else ""
-    cov_str = " (coverage enabled)" if coverage else ""
-    print(f"[Runner] Starting Ren'Py tests for suite: '{test_suite}' (timeout: {timeout}s){mode_str}{cov_str}")
+    print(f"[Runner] Starting Ren'Py tests for suite: '{test_suite}' (timeout: {timeout}s){mode_str}")
     print(f"[Runner] Command: {' '.join(cmd)}")
     print("-" * 60)
     
@@ -306,7 +288,7 @@ def cmd_test_single(test_suite: str, no_kill: bool = False, timeout: float = Non
             
     return not any_test_failed
 
-def cmd_test(test_suite: str = "global", no_kill: bool = False, exclude_e2e: bool = False, timeout: float = None, coverage: bool = False) -> None:
+def cmd_test(test_suite: str = "global", no_kill: bool = False, exclude_e2e: bool = False, timeout: float = None) -> None:
     """Executes test suite(s). If exclude_e2e is True, discovers and runs all non-E2E testsuites."""
     if timeout is None:
         timeout = get_default_timeout()
@@ -316,20 +298,19 @@ def cmd_test(test_suite: str = "global", no_kill: bool = False, exclude_e2e: boo
         print(f"[Runner] Excluding E2E test suites. Discovered {len(suites)} non-E2E suite(s): {suites}")
         overall_success = True
         for suite in suites:
-            success = cmd_test_single(suite, no_kill=no_kill, timeout=timeout, coverage=coverage)
+            success = cmd_test_single(suite, no_kill=no_kill, timeout=timeout)
             if not success:
                 overall_success = False
         if not overall_success:
             sys.exit(1)
     else:
-        success = cmd_test_single(test_suite, no_kill=no_kill, timeout=timeout, coverage=coverage)
+        success = cmd_test_single(test_suite, no_kill=no_kill, timeout=timeout)
         if not success:
             sys.exit(1)
 
 def cmd_clean(verbose: bool = False) -> None:
     """Removes compiled Ren'Py (*.rpyc) and Python (*.pyc) files from the project directory."""
     clean_extensions = {".rpyc", ".rpymc", ".rpyb", ".pyc", ".pyo"}
-    clean_exact = {".coverage", "coverage.xml"}
     ignore_dirs = {".git", ".venv", "venv", ".idea", ".vscode"}
     
     print("=== Ren'Py Compiled Files Cleanup ===")
@@ -342,7 +323,7 @@ def cmd_clean(verbose: bool = False) -> None:
         for file in files:
             _, ext = os.path.splitext(file)
             ext_lower = ext.lower()
-            if ext_lower in clean_extensions or file in clean_exact or file.startswith(".coverage."):
+            if ext_lower in clean_extensions:
                 file_path = os.path.join(root, file)
                 rel_path = os.path.relpath(file_path, PROJECT_DIR)
                 try:
@@ -438,7 +419,6 @@ Usage:
   python manage.py warp <scene:line>   Launch the game directly at a script line
   python manage.py test [suite]        Run tests (default suite: global)
                                        Options:
-                                         --cov, --coverage Track code coverage with coverage.py
                                          --exclude-e2e    Run all testsuites except E2E UI testsuites
                                          --no-kill        Keep the process alive for manual runs/validation
                                          --timeout <sec>  Set safety timeout in seconds (default: {default_timeout}s)
@@ -476,7 +456,6 @@ def main() -> None:
         args = sys.argv[2:]
         no_kill = False
         exclude_e2e = False
-        coverage = False
         timeout = None
         
         if "--no-kill" in args:
@@ -485,12 +464,6 @@ def main() -> None:
         if "--exclude-e2e" in args:
             exclude_e2e = True
             args.remove("--exclude-e2e")
-        if "--cov" in args:
-            coverage = True
-            args.remove("--cov")
-        if "--coverage" in args:
-            coverage = True
-            args.remove("--coverage")
             
         for arg in list(args):
             if arg.startswith("--timeout="):
@@ -509,7 +482,7 @@ def main() -> None:
                     pass
                     
         suite = args[0] if args else "global"
-        cmd_test(suite, no_kill=no_kill, exclude_e2e=exclude_e2e, timeout=timeout, coverage=coverage)
+        cmd_test(suite, no_kill=no_kill, exclude_e2e=exclude_e2e, timeout=timeout)
     else:
         print(f"[Error] Unknown command: '{cmd}'\n")
         print_help()
