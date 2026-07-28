@@ -15,6 +15,7 @@ This toolkit provides CLI project management, custom static analysis checkers, g
 - [Features](#-features)
 - [How It Helps You (Even If You're Not a Software Engineer!)](#-how-it-helps-you-even-if-youre-not-a-software-engineer)
 - [Quick Start: Adding to Any Ren'Py Project](#-quick-start-adding-to-any-renpy-project)
+- [AI Agent Rules & Skills (`.agents/`)](#-ai-agent-rules--skills-agents)
 - [CLI Runner Reference (`manage.py`)](#-cli-runner-reference-managepy)
 - [Custom Static Analysis (`static_checks.py`)](#-custom-static-analysis-static_checkspy)
 - [Git Pre-Push Hook Setup](#-git-pre-push-hook-setup)
@@ -29,6 +30,7 @@ This toolkit provides CLI project management, custom static analysis checkers, g
 - **CLI Management Runner (`manage.py`)**: Unified cross-platform CLI script for running, linting, testing, warping, and cleaning compiled project files.
 - **Asset Integrity Checker**: Case-sensitivity validation across script references and disk files to prevent runtime crashes on Linux servers and Steam Deck.
 - **Save & Rollback Bug Detector**: Static analysis engine that flags dynamic variables improperly declared in `init python:` blocks instead of `default`.
+- **AI Agent Integration (`.agents/`)**: Pre-configured rules and workspace skills for AI Coding Assistants (e.g., Antigravity, Cursor, Windsurf, Copilot) enforcing project architecture, asset conventions, save/rollback safety, and testing standards automatically.
 - **Git Push Hook Integration**: Prevents broken code, missing assets, or failing unit tests from reaching your remote repository.
 - **Headless CI Pipeline (GitHub Actions)**: Caches Ren'Py SDKs, sets up virtual 1080p display buffers (`Xvfb`), configures software OpenGL rendering (`Mesa DRI`), and publishes automated build summaries.
 - **Comprehensive Testing Framework**: Patterns for unit logic tests, `pickle` serialization checks, rollback state simulation, and spatial E2E screen UI testing (`renpy.test`).
@@ -95,6 +97,27 @@ YourRenpyProject/
 
 ---
 
+## 🤖 AI Agent Rules & Skills (`.agents/`)
+
+This repository comes pre-equipped with an agentic configuration system designed for modern AI Coding Assistants (e.g., Antigravity, Cursor, Windsurf, GitHub Copilot).
+
+By placing the `.agents/` folder in your project root, AI assistants automatically discover project guidelines and specialized domain skills:
+
+### 1. Project-Wide Rules (`.agents/rules/project-guide.md`)
+- **Ren'Py 8.5+ & Python 3 Standards**: Enforces modern Python 3 OOP practices across Ren'Py script and model files.
+- **Architectural Separation**: Keeps domain models in Python classes (`game/models/`), views in Ren'Py screens (`game/screens/`), and game controllers in Ren'Py labels.
+- **File Header Requirement**: Mandates file headers (e.g. `# hub_scene.rpy` or `# player_service.py`) on all source files to preserve context during automated AI refactoring and prevent line loss in certain editor extensions (e.g., extensions like "Continue" have a bug that consistently loses the first line during edits; adding a top comment is a simple safe buffer that can be removed if not needed).
+- **Strict Verification Workflow**: Requires automated verification (`manage.py check`, `manage.py lint`, `manage.py test global -s`) before completing tasks.
+
+### 2. Specialized Workspace Skills (`.agents/skills/`)
+AI assistants read these instruction packages to follow best practices during code generation:
+- **`renpy-scripting`**: Syntax standards, Python 3 integration, dialogue structures, choice menus, and screen language patterns.
+- **`renpy-assets`**: Visual asset resolution guidelines (16:9 native, 4K supersampling via Ren'Py transforms), audio formats (`.opus`/`.ogg`), and case-sensitive path naming rules.
+- **`renpy-development`**: Debugging procedures, save/load/rollback state entity design (`renpy.store.object`), and CLI management operations.
+- **`renpy-testing`**: Design patterns for unit logic tests, spatial E2E screen UI testing, and headless CI execution.
+
+---
+
 ## 🛠️ CLI Runner Reference (`manage.py`)
 
 `manage.py` orchestrates development tasks using your local Ren'Py SDK without requiring environment variable modifications on your host machine.
@@ -106,7 +129,7 @@ YourRenpyProject/
 | `python manage.py check` | Executes custom static analysis (asset integrity & save/rollback bug detector). |
 | `python manage.py clean [-v]` | Cleans compiled `.rpyc` and `.pyc` files across the project and reports space freed. |
 | `python manage.py warp <file:line>` | Launches the engine and warps directly to a script file and line number (e.g. `game/scripts/scenes/hub.rpy:45`). |
-| `python manage.py test [suite]` | Runs automated tests with real-time output streaming and auto-termination. |
+| `python manage.py test [suite] [-s]` | Runs automated tests with real-time output streaming or silent mode (`-s`). |
 | `python manage.py setup` | Registers `.githooks/` in Git configuration (`core.hooksPath`) and runs environment verification. |
 
 ### Environment Parameters (`.env` or OS Environment)
@@ -117,6 +140,7 @@ YourRenpyProject/
 - `RENPY_TEST_TIMEOUT`: Default execution safety timeout in seconds for test suites (Default: `30.0`).
 
 ### Test Runner Flags:
+- `-s, --silent`: Suppresses output for passing test cases, printing only failure tracebacks and final summary statistics (ideal for clean CI logs and fast local verification).
 - `--exclude-e2e`: Runs all unit test suites while skipping spatial E2E screen UI suites (uses name matching).
 - `--timeout <seconds>`: Sets the maximum execution timeout before auto-terminating (default: 30s).
 - `--no-kill`: Keeps the Ren'Py engine alive after test completion for visual inspection.
@@ -150,7 +174,7 @@ To skip static analysis on a specific line, add an inline comment:
 
 ## ⚓ Git Pre-Push Hook Setup
 
-The `.githooks/pre-push` script automatically runs `manage.py check`, `manage.py lint`, and `manage.py test global` before any code is pushed to your remote repository.
+The `.githooks/pre-push` script automatically runs `manage.py check`, `manage.py lint`, and `manage.py test global -s` before any code is pushed to your remote repository.
 
 ### Activation:
 Run:
@@ -168,7 +192,9 @@ git push --no-verify
 
 ## ☁️ Headless GitHub Actions CI Pipeline
 
-The provided `.github/workflows/ci.yml` runs full validation on every push or pull request to `main` and `release/**` branches.
+The starter workflow template is provided in `.github.example/workflows/ci.yml`. To activate automated CI in your repository, copy `.github.example/workflows/ci.yml` to `.github/workflows/ci.yml` in your project root.
+
+> 💡 **Why `.github.example`?**: The workflow directory is named `.github.example` in this tools repository so that GitHub Actions does not trigger workflows on template copies or forks until explicitly copied into `.github/workflows/ci.yml` in a game repository.
 
 ### Features of the CI Pipeline:
 - **Automatic SDK Caching**: Downloads and caches the Ren'Py SDK archive to speed up workflow runtimes.
@@ -177,7 +203,7 @@ The provided `.github/workflows/ci.yml` runs full validation on every push or pu
   1. `manage.py verify`
   2. `manage.py check`
   3. `manage.py lint` (in virtual 1080p display)
-  4. `manage.py test global` (in virtual 1080p display)
+  4. `manage.py test global -s` (in virtual 1080p display with silent passing tests)
 - **Log Uploads on Failure**: Automatically attaches `log.txt`, `traceback.txt`, and `errors.txt` as GitHub build artifacts when a failure occurs.
 
 ## 🧪 What is an E2E Test?

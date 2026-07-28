@@ -168,6 +168,7 @@ def cmd_lint() -> None:
     result = subprocess.run(cmd, check=False)
     if result.returncode != 0:
         sys.exit(result.returncode)
+    print(f"[Runner] No lint problems found.")
 
 def cmd_warp(warp_line: str) -> None:
     """Warps the Ren'Py project to a specific file and line."""
@@ -197,7 +198,7 @@ def discover_test_suites(exclude_e2e: bool = False) -> list[str]:
         suites = [s for s in suites if "e2e" not in s.lower()]
     return suites
 
-def cmd_test_single(test_suite: str, no_kill: bool = False, timeout: float = None) -> bool:
+def cmd_test_single(test_suite: str, no_kill: bool = False, timeout: float = None, silent: bool = False) -> bool:
     """Executes a single test suite with timeout and auto-termination. Returns True if passed."""
     if timeout is None:
         timeout = get_default_timeout()
@@ -210,9 +211,11 @@ def cmd_test_single(test_suite: str, no_kill: bool = False, timeout: float = Non
     cmd = [python_exe, renpy_py, PROJECT_DIR, "test", test_suite]
 
     mode_str = " (no-kill mode)" if no_kill else ""
-    print(f"[Runner] Starting Ren'Py tests for suite: '{test_suite}' (timeout: {timeout}s){mode_str}")
-    print(f"[Runner] Command: {' '.join(cmd)}")
-    print("-" * 60)
+    silent_str = " (silent mode)" if silent else ""
+    if not silent:
+        print(f"[Runner] Starting Ren'Py tests for suite: '{test_suite}' (timeout: {timeout}s){mode_str}{silent_str}")
+        print(f"[Runner] Command: {' '.join(cmd)}")
+        print("-" * 60)
     
     process = subprocess.Popen(
         cmd,
@@ -227,6 +230,7 @@ def cmd_test_single(test_suite: str, no_kill: bool = False, timeout: float = Non
     
     current_test = None
     current_test_failed = False
+    test_buffer = []
     any_test_failed = False
     clean_termination = False
     
@@ -235,34 +239,59 @@ def cmd_test_single(test_suite: str, no_kill: bool = False, timeout: float = Non
             stripped_line = line.strip()
             
             start_match = re.match(r"^\[rpytest\]\s+\[exc\]\s+-\s+(\w+)\s*$", stripped_line)
+            end_match = re.match(r"^\[rpytest\]\s+\[exc\]\s+-\s+(\w+)\s+\((\d+\.\d+)\s*s\)\s*$", stripped_line)
+            
             if start_match:
                 current_test = start_match.group(1)
                 current_test_failed = False
+                test_buffer = []
+                continue
                 
-            if current_test and any(
-                marker in stripped_line
-                for marker in ["AssertionError", "Full traceback:", "During testcase execution:", "==="]
-            ):
-                current_test_failed = True
-                any_test_failed = True
-                    
-            end_match = re.match(r"^\[rpytest\]\s+\[exc\]\s+-\s+(\w+)\s+\((\d+\.\d+)\s*s\)\s*$", stripped_line)
-            if end_match and current_test == end_match.group(1):
-                if current_test_failed:
-                    status_str = " \033[91m[FAILED]\033[0m"
+            if current_test:
+                if any(
+                    marker in stripped_line
+                    for marker in ["AssertionError", "Full traceback:", "During testcase execution:", "==="]
+                ):
+                    current_test_failed = True
+                    any_test_failed = True
+                
+                if end_match and current_test == end_match.group(1):
+                    if current_test_failed:
+                        status_str = " \033[91m[FAILED]\033[0m"
+                        for buf_line in test_buffer:
+                            print(buf_line, end='', flush=True)
+                        print(line.rstrip('\r\n') + status_str, flush=True)
+                    else:
+                        status_str = " \033[92m[PASSED]\033[0m"
+                        if not silent:
+                            for buf_line in test_buffer:
+                                print(buf_line, end='', flush=True)
+                            print(line.rstrip('\r\n') + status_str, flush=True)
+                    current_test = None
+                    current_test_failed = False
+                    test_buffer = []
                 else:
-                    status_str = " \033[92m[PASSED]\033[0m"
-                print(line.rstrip('\r\n') + status_str, flush=True)
-                current_test = None
-                current_test_failed = False
+                    test_buffer.append(line)
             else:
-                print(line, end='', flush=True)
+                if not silent or any(
+                    marker in stripped_line for marker in [
+                        "[rpytest] Test outcomes",
+                        "[rpytest] Test suites:",
+                        "[rpytest] Test cases",
+                        "[rpytest] Test hooks",
+                        "[rpytest] Assertions",
+                        "[rpytest] Time:",
+                        "[rpytest] Status:"
+                    ]
+                ):
+                    print(line, end='', flush=True)
             
             if not no_kill:
                 if "[rpytest] Status:" in line:
                     if "FAILED" in line or "ERROR" in line:
                         any_test_failed = True
-                    print("\n[Runner] Test execution completed. Terminating Ren'Py process...")
+                    if not silent:
+                        print("\n[Runner] Test execution completed. Terminating Ren'Py process...")
                     clean_termination = True
                     process.terminate()
                     break
@@ -281,30 +310,32 @@ def cmd_test_single(test_suite: str, no_kill: bool = False, timeout: float = Non
         except OSError:
             pass
         rc = process.wait()
-        print("-" * 60)
-        print("[Runner] Execution finished.")
+        if not silent:
+            print("-" * 60)
+            print("[Runner] Execution finished.")
         if rc != 0 and not clean_termination:
             any_test_failed = True
             
     return not any_test_failed
 
-def cmd_test(test_suite: str = "global", no_kill: bool = False, exclude_e2e: bool = False, timeout: float = None) -> None:
+def cmd_test(test_suite: str = "global", no_kill: bool = False, exclude_e2e: bool = False, timeout: float = None, silent: bool = False) -> None:
     """Executes test suite(s). If exclude_e2e is True, discovers and runs all non-E2E testsuites."""
     if timeout is None:
         timeout = get_default_timeout()
 
     if exclude_e2e:
         suites = discover_test_suites(exclude_e2e=True)
-        print(f"[Runner] Excluding E2E test suites. Discovered {len(suites)} non-E2E suite(s): {suites}")
+        if not silent:
+            print(f"[Runner] Excluding E2E test suites. Discovered {len(suites)} non-E2E suite(s): {suites}")
         overall_success = True
         for suite in suites:
-            success = cmd_test_single(suite, no_kill=no_kill, timeout=timeout)
+            success = cmd_test_single(suite, no_kill=no_kill, timeout=timeout, silent=silent)
             if not success:
                 overall_success = False
         if not overall_success:
             sys.exit(1)
     else:
-        success = cmd_test_single(test_suite, no_kill=no_kill, timeout=timeout)
+        success = cmd_test_single(test_suite, no_kill=no_kill, timeout=timeout, silent=silent)
         if not success:
             sys.exit(1)
 
@@ -419,6 +450,7 @@ Usage:
   python manage.py warp <scene:line>   Launch the game directly at a script line
   python manage.py test [suite]        Run tests (default suite: global)
                                        Options:
+                                         -s, --silent     Suppress output for passing tests, print only failures & statistics
                                          --exclude-e2e    Run all testsuites except E2E UI testsuites
                                          --no-kill        Keep the process alive for manual runs/validation
                                          --timeout <sec>  Set safety timeout in seconds (default: {default_timeout}s)
@@ -456,8 +488,15 @@ def main() -> None:
         args = sys.argv[2:]
         no_kill = False
         exclude_e2e = False
+        silent = False
         timeout = None
         
+        if "-s" in args:
+            silent = True
+            args.remove("-s")
+        if "--silent" in args:
+            silent = True
+            args.remove("--silent")
         if "--no-kill" in args:
             no_kill = True
             args.remove("--no-kill")
@@ -482,7 +521,7 @@ def main() -> None:
                     pass
                     
         suite = args[0] if args else "global"
-        cmd_test(suite, no_kill=no_kill, exclude_e2e=exclude_e2e, timeout=timeout)
+        cmd_test(suite, no_kill=no_kill, exclude_e2e=exclude_e2e, timeout=timeout, silent=silent)
     else:
         print(f"[Error] Unknown command: '{cmd}'\n")
         print_help()
