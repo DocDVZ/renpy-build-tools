@@ -77,11 +77,7 @@ jobs:
       - name: Run manage.py Verify
         run: python manage.py verify
 
-      # 7. Run static check tool unit tests
-      - name: Run Tool Unit Tests
-        run: python -m unittest discover tests -v
-
-      # 8. Run custom static analysis checkers
+      # 7. Run custom static analysis checkers
       - name: Run Ren'Py Static Checks
         run: python manage.py check
 

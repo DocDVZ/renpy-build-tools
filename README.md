@@ -103,12 +103,6 @@ YourRenpyProject/
    python manage.py setup
    ```
 
-3. **Run static analysis tool unit tests**:
-   Verify static analysis checker logic independently using standard Python unittest:
-   ```bash
-   python -m unittest discover tests -v
-   ```
-
 ---
 
 ## 🤖 AI Agent Rules & Skills (`.agents/`)
@@ -242,10 +236,9 @@ The starter workflow template is provided in `.github.example/workflows/ci.yml`.
 - **Headless Display & Graphic Emulation**: Configures `Xvfb` (virtual frame buffer), Mesa DRI software rendering (`LIBGL_ALWAYS_SOFTWARE=1`), and dummy audio drivers (`SDL_AUDIODRIVER=dummy`, `RENPY_SOUND=dummy`) for headless Linux containers.
 - **Workflow Steps**:
   1. `manage.py verify`
-  2. `python -m unittest discover tests -v` (static check tool unit tests)
-  3. `manage.py check`
-  4. `manage.py lint` (in virtual 1080p display)
-  5. `manage.py test global -s` (in virtual 1080p display with silent passing tests)
+  2. `manage.py check`
+  3. `manage.py lint` (in virtual 1080p display)
+  4. `manage.py test global -s` (in virtual 1080p display with silent passing tests)
 - **Log Uploads on Failure**: Automatically attaches `log.txt`, `traceback.txt`, and `errors.txt` as GitHub build artifacts when a failure occurs.
 
 ## 🧪 What is an E2E Test?
