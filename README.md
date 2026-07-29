@@ -79,12 +79,15 @@ YourRenpyProject/
 ├── .gitignore                         <- Copy to project root
 ├── .githooks/
 │   └── pre-push                       <- Copy to .githooks/
-├── .github/
+├── .github.example/
 │   └── workflows/
-│       └── ci.yml                     <- Copy to .github/workflows/
+│       └── ci.yml                     <- Template: Copy to .github/workflows/ci.yml
 └── examples/
     └── test_example.rpy               <- Reference starter template for tests
 ```
+
+> [!WARNING]
+> **Do NOT touch or copy the `.github/` folder directly from this repository.** The `.github/` directory in this tools repository is dedicated exclusively to CI workflows for testing these build tools. For setting up CI in your own Ren'Py game project, copy `.github.example/workflows/ci.yml` into `.github/workflows/ci.yml` in your game repository!
 
 ### Setup Steps:
 1. **Configure local environment**:
