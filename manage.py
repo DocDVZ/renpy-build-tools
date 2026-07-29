@@ -49,6 +49,11 @@ def get_default_timeout() -> float:
             pass
     return 30.0
 
+# 5. Management Libraries Directory Path (default: game/libs/manage)
+def get_manage_lib_dir() -> str:
+    raw_dir = env_vars.get("RENPY_MANAGE_LIB_DIR") or os.environ.get("RENPY_MANAGE_LIB_DIR") or os.path.join("game", "libs", "manage")
+    return raw_dir if os.path.isabs(raw_dir) else os.path.join(PROJECT_DIR, raw_dir)
+
 def get_sdk_paths() -> dict[str, str]:
     """Resolves SDK binaries depending on the OS platform."""
     is_windows = sys.platform.startswith("win")
@@ -137,6 +142,13 @@ def cmd_verify() -> None:
         print("[OK] Tests Directory exists.")
     else:
         print(f"[INFO] Tests Directory not found at '{tests_dir}'. (Create it or set RENPY_TESTS_DIR in .env)")
+
+    manage_lib_dir = get_manage_lib_dir()
+    print(f"Manage Lib Path: {manage_lib_dir}")
+    if os.path.exists(manage_lib_dir):
+        print("[OK] Manage Lib Directory exists.")
+    else:
+        print(f"[INFO] Manage Lib Directory not found at '{manage_lib_dir}'. (Create it or set RENPY_MANAGE_LIB_DIR in .env)")
 
     paths = get_sdk_paths()
     errs = 0
@@ -401,6 +413,8 @@ def cmd_check() -> None:
     print("=== Ren'Py Custom Static Analysis Checkers ===")
     
     candidate_dirs = [
+        get_manage_lib_dir(),
+        os.path.join(PROJECT_DIR, "game", "libs", "manage"),
         PROJECT_DIR,
         os.path.join(PROJECT_DIR, "tools"),
         os.path.join(PROJECT_DIR, "game", "scripts", "utils"),
@@ -413,7 +427,7 @@ def cmd_check() -> None:
             break
             
     if not found_dir:
-        print("\033[91m[ERROR] Could not locate 'static_checks.py'. Please place it in project root, 'tools/', or 'game/scripts/utils/'.\033[0m")
+        print("\033[91m[ERROR] Could not locate 'static_checks.py'. Please configure 'RENPY_MANAGE_LIB_DIR' or place it in 'game/libs/manage/'.\033[0m")
         sys.exit(1)
         
     if found_dir not in sys.path:
@@ -421,7 +435,8 @@ def cmd_check() -> None:
     
     import static_checks
     
-    issues = static_checks.run_all_checks(PROJECT_DIR)
+    target_dir = get_game_dir()
+    issues = static_checks.run_all_checks(target_dir)
     
     if not issues:
         print("\033[92m[SUCCESS] No static analysis issues found!\033[0m")
@@ -433,7 +448,9 @@ def cmd_check() -> None:
         loc = f"\033[36m{issue.file}:{issue.line}\033[0m"
         print(f"{checker_badge} {loc}: {issue.message}")
         if issue.code_snippet:
-            print(f"   Line: {issue.code_snippet}")
+            enc = sys.stdout.encoding or "utf-8"
+            safe_snippet = issue.code_snippet.encode(enc, errors="replace").decode(enc, errors="replace")
+            print(f"   Line: {safe_snippet}")
         print(f"   Fix:  {issue.suggestion}\n")
         
     sys.exit(1)
