@@ -63,18 +63,47 @@ Here is how this toolkit protects your game and saves you dozens of hours:
 
 ---
 
-## 📦 Quick Start: Adding to Any Ren'Py Project
+## 📦 Quick Start Guide
 
-To equip your Ren'Py project with this build system, copy the following files into your project repository:
+This toolkit supports two integration workflows: **Standalone Usage** (running tools from a centralized folder without adding tool files to your game repository) or **Direct Project Integration** (copying build tools directly into your game project).
+
+---
+
+### Option 1: Standalone Usage (Recommended for Centralized Management)
+
+You can run static checks and management tasks on any external Ren'Py game project without copying tool files into your game repository.
+
+1. **Configure target project location in `.env`**:
+   Copy `.env.example` to `.env` inside `renpy-build-tools` and configure `RENPY_SDK` and `RENPY_GAME_DIR`:
+   ```ini
+   RENPY_SDK=C:\renpy\renpy-8.5.3-sdk
+
+   # Point to your Ren'Py game source directory (absolute or relative path)
+   RENPY_GAME_DIR=C:\Projects\MyRenpyGame\game
+   ```
+   *(Or relative path, e.g. `RENPY_GAME_DIR=../MyRenpyGame/game`)*
+
+2. **Run verification & static checks**:
+   ```bash
+   python manage.py verify
+   python manage.py check
+   ```
+
+---
+
+### Option 2: Direct Project Integration (Copying into Game Repository)
+
+To equip your Ren'Py game project directly with this build system, copy the following files into your project repository. 
+
+> 💡 **Why Direct Integration?**: This approach enables your project to fully utilize the provided **Git pre-push hooks** (`.githooks/pre-push`) and **Headless GitHub Actions CI workflows** (`.github.example/workflows/ci.yml`), which expect `manage.py` and static check engines to be present directly within your game project root.
 
 ```
 YourRenpyProject/
 ├── manage.py                          <- Copy to project root
 ├── game/
-│   ├── script.rpy                     <- Mock/starter entrypoint
+│   ├── script.rpy                     <- Starter entrypoint
 │   └── libs/manage/
 │       └── static_checks.py           <- Custom static analysis tools engine
-├── tests/                             <- Unit tests for project static check tools
 ├── .env.example                       <- Copy to project root (rename copy to .env)
 ├── .gitignore                         <- Copy to project root
 ├── .githooks/
@@ -89,13 +118,13 @@ YourRenpyProject/
 > [!WARNING]
 > **Do NOT touch or copy the `.github/` folder directly from this repository.** The `.github/` directory in this tools repository is dedicated exclusively to CI workflows for testing these build tools. For setting up CI in your own Ren'Py game project, copy `.github.example/workflows/ci.yml` into `.github/workflows/ci.yml` in your game repository!
 
-### Setup Steps:
+#### Setup Steps for Option 2:
 1. **Configure local environment**:
-   Copy `.env.example` to `.env` and set your local Ren'Py SDK root directory:
+   Copy `.env.example` to `.env` in your project root and set your local Ren'Py SDK root directory:
    ```ini
    RENPY_SDK=C:\renpy\renpy-8.5.3-sdk
    ```
-   > 🔒 **Security & Team Note**: Ensure `.env` is listed in your `.gitignore` file (included in our `.gitignore` template). The `.env` file contains machine-specific local paths and secrets, so it should **never** be committed to your public Git repository.
+   > 🔒 **Security & Team Note**: Ensure `.env` is listed in your `.gitignore` file. The `.env` file contains machine-specific local paths and secrets, so it should **never** be committed to your public Git repository.
 
 2. **Configure Git hooks & verify environment**:
    Run the setup command from your terminal:
