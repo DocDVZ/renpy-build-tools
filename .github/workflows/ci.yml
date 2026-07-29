@@ -1,0 +1,91 @@
+name: Ren'Py Build Tools CI Pipeline
+
+on:
+  push:
+    branches:
+      - main
+      - 'release/**'
+      - 'tools-*'
+  pull_request:
+    branches:
+      - main
+      - 'release/**'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-and-test:
+    runs-on: ubuntu-latest
+
+    env:
+      RENPY_VERSION: "8.5.3"
+      RENPY_SDK: "${{ github.workspace }}/renpy-sdk"
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      SDL_AUDIODRIVER: "dummy"
+      RENPY_SOUND: "dummy"
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Cache Ren'Py SDK
+        id: cache-renpy
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.RENPY_SDK }}
+          key: renpy-sdk-${{ env.RENPY_VERSION }}
+
+      - name: Download Ren'Py SDK
+        if: steps.cache-renpy.outputs.cache-hit != 'true'
+        run: |
+          wget -q https://www.renpy.org/dl/${{ env.RENPY_VERSION }}/renpy-${{ env.RENPY_VERSION }}-sdk.tar.bz2
+          tar -xjf renpy-${{ env.RENPY_VERSION }}-sdk.tar.bz2
+          mv renpy-${{ env.RENPY_VERSION }}-sdk ${{ env.RENPY_SDK }}
+          rm renpy-${{ env.RENPY_VERSION }}-sdk.tar.bz2
+
+      - name: Install Graphic Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb libegl1 libgl1 libgl1-mesa-dri libglx-mesa0 mesa-utils libsdl2-2.0-0
+
+      - name: Run manage.py Verify
+        run: python manage.py verify
+
+      - name: Run Tool Unit Tests
+        run: python -m unittest discover tests -v
+
+      - name: Run Ren'Py Static Checks
+        run: python manage.py check
+
+      - name: Run Ren'Py Lint
+        run: |
+          xvfb-run --auto-servernum --server-args="-screen 0 1920x1080x24 +extension GLX +render -noreset" python manage.py lint
+
+      - name: Publish Test Summary
+        if: always()
+        run: |
+          echo "### 🧪 Ren'Py CI Test Summary" >> $GITHUB_STEP_SUMMARY
+          echo "- **Status:** Executed" >> $GITHUB_STEP_SUMMARY
+          echo "- **Engine Version:** ${{ env.RENPY_VERSION }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Runner:** Ubuntu Latest (Headless Xvfb)" >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload Debug Logs on Failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: renpy-debug-logs
+          path: |
+            ${{ env.RENPY_SDK }}/log.txt
+            ${{ github.workspace }}/log.txt
+            ${{ github.workspace }}/traceback.txt
+            ${{ github.workspace }}/errors.txt
+          retention-days: 7

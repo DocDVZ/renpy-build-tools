@@ -1,5 +1,6 @@
-# Ren'Py Build Tools 🚀
+# Ren'Py Build Tools v0.1 🚀
 
+[![Version: 0.1](https://img.shields.io/badge/version-0.1%20%2820260730%29-blue.svg?style=flat-square)](README.md)
 [![Ren'Py 8.5+](https://img.shields.io/badge/Ren'Py-8.5%2B%20%28Python%203%29-ff69b4?style=flat-square)](https://www.renpy.org/)
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](https://opensource.org/licenses/MIT)
@@ -69,17 +70,24 @@ To equip your Ren'Py project with this build system, copy the following files in
 ```
 YourRenpyProject/
 ├── manage.py                          <- Copy to project root
-├── static_checks.py                   <- Copy to project root
+├── game/
+│   ├── script.rpy                     <- Mock/starter entrypoint
+│   └── libs/manage/
+│       └── static_checks.py           <- Custom static analysis tools engine
+├── tests/                             <- Unit tests for project static check tools
 ├── .env.example                       <- Copy to project root (rename copy to .env)
 ├── .gitignore                         <- Copy to project root
 ├── .githooks/
 │   └── pre-push                       <- Copy to .githooks/
-├── .github/
+├── .github.example/
 │   └── workflows/
-│       └── ci.yml                     <- Copy to .github/workflows/
+│       └── ci.yml                     <- Template: Copy to .github/workflows/ci.yml
 └── examples/
     └── test_example.rpy               <- Reference starter template for tests
 ```
+
+> [!WARNING]
+> **Do NOT touch or copy the `.github/` folder directly from this repository.** The `.github/` directory in this tools repository is dedicated exclusively to CI workflows for testing these build tools. For setting up CI in your own Ren'Py game project, copy `.github.example/workflows/ci.yml` into `.github/workflows/ci.yml` in your game repository!
 
 ### Setup Steps:
 1. **Configure local environment**:
@@ -93,6 +101,12 @@ YourRenpyProject/
    Run the setup command from your terminal:
    ```bash
    python manage.py setup
+   ```
+
+3. **Run static analysis tool unit tests**:
+   Verify static analysis checker logic independently using standard Python unittest:
+   ```bash
+   python -m unittest discover tests -v
    ```
 
 ---
@@ -126,7 +140,7 @@ AI assistants read these instruction packages to follow best practices during co
 | :--- | :--- |
 | `python manage.py run` | Launches the game locally. |
 | `python manage.py lint` | Executes Ren'Py's built-in static analysis syntax and label checks. |
-| `python manage.py check` | Executes custom static analysis (asset integrity & save/rollback bug detector). |
+| `python manage.py check` | Executes custom static analysis checkers (asset integrity, save/rollback, call stack flow, label declarations, styles, transforms). |
 | `python manage.py clean [-v]` | Cleans compiled `.rpyc` and `.pyc` files across the project and reports space freed. |
 | `python manage.py warp <file:line>` | Launches the engine and warps directly to a script file and line number (e.g. `game/scripts/scenes/hub.rpy:45`). |
 | `python manage.py test [suite] [-s]` | Runs automated tests with real-time output streaming or silent mode (`-s`). |
@@ -135,8 +149,9 @@ AI assistants read these instruction packages to follow best practices during co
 ### Environment Parameters (`.env` or OS Environment)
 `manage.py` reads options from a local `.env` file or system environment variables:
 - `RENPY_SDK`: Path to your local Ren'Py SDK root folder (e.g., `C:\renpy\renpy-8.5.3-sdk`).
-- `RENPY_TESTS_DIR`: Configurable path to your game's automated tests directory relative to project root (Default: `game/scripts/tests`).
 - `RENPY_GAME_DIR`: Configurable path to your game source folder relative to project root (Default: `game`).
+- `RENPY_MANAGE_LIB_DIR`: Configurable path to management libraries folder relative to project root (Default: `game/libs/manage`).
+- `RENPY_TESTS_DIR`: Configurable path to your game's automated tests directory relative to project root (Default: `game/scripts/tests`).
 - `RENPY_TEST_TIMEOUT`: Default execution safety timeout in seconds for test suites (Default: `30.0`).
 
 ### Test Runner Flags:
@@ -149,26 +164,49 @@ AI assistants read these instruction packages to follow best practices during co
 
 ---
 
-## 🔍 Custom Static Analysis (`static_checks.py`)
+## 🔍 Custom Static Analysis (`game/libs/manage/static_checks.py`)
 
 Run static analysis checks at any time with:
 ```bash
 python manage.py check
 ```
 
-### 1. Asset Integrity & Case-Sensitivity Checker
+### 1. Asset Integrity & Case-Sensitivity Checker (`asset-check`)
 - **Why it matters**: Windows file systems are case-insensitive (`Background.png` opens even if code asks for `background.png`). However, Linux (SteamOS/Steam Deck) and macOS are case-sensitive. Mismatched casing causes instant crashes on user machines.
 - **What it checks**: Scans `.rpy` script files for quoted image, audio, and font file paths and validates that matching files exist on disk with **exact case matching**.
 
-### 2. Save & Rollback Bug Detector
+### 2. Image Path & Asset Reference Checker (`image-check`)
+- **Why it matters**: Invalid or misspelled image paths in `image`, `scene`, `show`, or `gui` assignments cause blank screens or runtime crashes on player machines.
+- **What it checks**: Validates all image paths referenced in script sources (image declarations, scene/show statements, gui assignments, string literals with `.png`/`.jpg`/`.webp`/`.gif`) against actual files on disk under `game/` with exact case matching.
+
+### 3. Save & Rollback Bug Detector (`rollback-check`)
 - **Why it matters**: Variables declared with Python assignment inside `init python:` blocks are evaluated once at game launch. Ren'Py's rollback and save game systems **ignore** these variables. If a player saves or rolls back, their progress in these variables is lost or corrupted.
 - **What it checks**: Scans `init python:` blocks for dynamic state variables assigned with `=` and alerts you to move them to top-level `default` declarations.
+
+### 4. Call Stack Growth & Flow Checker (`flow-check`)
+- **Why it matters**: In Ren'Py, `call label_name` pushes execution context onto the call stack expecting a `return`. If a called label jumps or ends without `return` (or if labels call each other in a loop), the call stack grows continuously until reaching Ren'Py's ~200 stack limit and crashing.
+- **What it checks**: Detects labels invoked via `call` that lack `return` statements or form recursive call loops without returning, suggesting `jump` instead.
+
+### 5. Label Statement Indentation Checker (`indentation-check`)
+- **Why it matters**: All dialogue, choices, and statements inside a Ren'Py label block must be indented. Unindented statements at column 0 inside a label alter block parsing and cause subtle flow bugs.
+- **What it checks**: Scans `.rpy` files for unindented statements immediately following label definitions.
+
+### 6. Init Declarations in Labels Checker (`label-decl-check`)
+- **Why it matters**: Ren'Py moves init statements (`default`, `define`, `transform`, `style`, `image`, `screen`, `init`) out of labels at startup. Declarations inside labels run ONLY ONCE at game start, NOT when the label executes during gameplay. New developers often assume putting `default x = 1` inside a label will reset `x` during play.
+- **What it checks**: Flags any init-time declaration placed inside label blocks, recommending dynamic python assignments (`$ var = val`) for runtime state changes instead.
+
+### 7. Defaulted Variables in Style Definitions Checker (`style-var-check`)
+- **Why it matters**: Ren'Py `style` definitions are parsed only once at init time. Using a `default` variable inside a style definition evaluates the variable's initial value once at game startup; future dynamic changes to the defaulted variable during gameplay will NOT update the style.
+- **What it checks**: Scans `style` blocks and property assignments for references to `default` variables.
+
+### 8. Defaulted/Global Variables in Transform Definitions Checker (`transform-var-check`)
+- **Why it matters**: `transform` blocks freeze non-parameter global and defaulted variable values at init time. Dynamic runtime variable changes will not affect the transform unless the variable is explicitly passed into the transform signature as a parameter.
+- **What it checks**: Identifies references to defaulted/global variables inside transform definitions that are not declared as explicit transform parameters.
 
 ### Inline Ignore Directives (`# noqa`)
 To skip static analysis on a specific line, add an inline comment:
 - `# noqa` — Ignores all checks on this line.
-- `# noqa: asset-check` or `# asset-check: ignore` — Ignores asset file checking.
-- `# noqa: rollback-check` or `# rollback-check: ignore` — Ignores save/rollback assignment checking.
+- `# noqa: asset-check`, `# noqa: image-check`, `# noqa: rollback-check`, `# noqa: flow-check`, `# noqa: indentation-check`, `# noqa: label-decl-check`, `# noqa: style-var-check`, `# noqa: transform-var-check`.
 
 ---
 
@@ -192,18 +230,22 @@ git push --no-verify
 
 ## ☁️ Headless GitHub Actions CI Pipeline
 
-The starter workflow template is provided in `.github.example/workflows/ci.yml`. To activate automated CI in your repository, copy `.github.example/workflows/ci.yml` to `.github/workflows/ci.yml` in your project root.
+### CI Template for Game Repositories (`.github.example/workflows/ci.yml`)
+The starter workflow template is provided in `.github.example/workflows/ci.yml`. To activate automated CI in your game repository, copy `.github.example/workflows/ci.yml` to `.github/workflows/ci.yml` in your game project root.
 
-> 💡 **Why `.github.example`?**: The workflow directory is named `.github.example` in this tools repository so that GitHub Actions does not trigger workflows on template copies or forks until explicitly copied into `.github/workflows/ci.yml` in a game repository.
+> 💡 **Template vs Active CI**: 
+> - **`.github.example/workflows/ci.yml`**: Example configuration template to copy into individual Ren'Py game projects.
+> - **`.github/workflows/ci.yml`**: Active CI workflow running automated checks and tool unit tests directly for this build tools repository.
 
 ### Features of the CI Pipeline:
 - **Automatic SDK Caching**: Downloads and caches the Ren'Py SDK archive to speed up workflow runtimes.
 - **Headless Display & Graphic Emulation**: Configures `Xvfb` (virtual frame buffer), Mesa DRI software rendering (`LIBGL_ALWAYS_SOFTWARE=1`), and dummy audio drivers (`SDL_AUDIODRIVER=dummy`, `RENPY_SOUND=dummy`) for headless Linux containers.
 - **Workflow Steps**:
   1. `manage.py verify`
-  2. `manage.py check`
-  3. `manage.py lint` (in virtual 1080p display)
-  4. `manage.py test global -s` (in virtual 1080p display with silent passing tests)
+  2. `python -m unittest discover tests -v` (static check tool unit tests)
+  3. `manage.py check`
+  4. `manage.py lint` (in virtual 1080p display)
+  5. `manage.py test global -s` (in virtual 1080p display with silent passing tests)
 - **Log Uploads on Failure**: Automatically attaches `log.txt`, `traceback.txt`, and `errors.txt` as GitHub build artifacts when a failure occurs.
 
 ## 🧪 What is an E2E Test?
