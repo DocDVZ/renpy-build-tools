@@ -1,4 +1,5 @@
 # manage.py
+import datetime
 import os
 import re
 import subprocess
@@ -455,6 +456,72 @@ def cmd_check() -> None:
         
     sys.exit(1)
 
+def cmd_bump(part_or_ver: str = "minor") -> None:
+    """Bumps project version, today's date stamp, and updates VERSION, README.md, and script.rpy."""
+    version_file = os.path.join(PROJECT_DIR, "VERSION")
+    current_ver = "0.1"
+    if os.path.exists(version_file):
+        with open(version_file, "r", encoding="utf-8") as f:
+            current_ver = f.read().strip() or "0.1"
+
+    target = part_or_ver.lower()
+    m = re.match(r'^(\d+)\.(\d+)(?:\.(\d+))?$', current_ver)
+    if m:
+        major, minor = int(m.group(1)), int(m.group(2))
+        patch = int(m.group(3)) if m.group(3) is not None else 0
+    else:
+        major, minor, patch = 0, 1, 0
+
+    if target == "major":
+        new_ver = f"{major + 1}.0"
+    elif target == "minor":
+        new_ver = f"{major}.{minor + 1}"
+    elif target == "patch":
+        new_ver = f"{major}.{minor}.{patch + 1}"
+    elif re.match(r'^\d+\.\d+(\.\d+)?$', part_or_ver):
+        new_ver = part_or_ver
+    else:
+        new_ver = f"{major}.{minor + 1}"
+
+    today_stamp = datetime.date.today().strftime("%Y%m%d")
+
+    print(f"=== Bumping Version: {current_ver} -> {new_ver} ({today_stamp}) ===")
+
+    with open(version_file, "w", encoding="utf-8") as f:
+        f.write(f"{new_ver}\n")
+    print(f"[OK] Updated VERSION file to '{new_ver}'")
+
+    readme_path = os.path.join(PROJECT_DIR, "README.md")
+    if os.path.exists(readme_path):
+        with open(readme_path, "r", encoding="utf-8") as f:
+            readme_content = f.read()
+
+        readme_content = re.sub(r'# Ren\'Py Build Tools v[^\s]+ 🚀', f"# Ren'Py Build Tools v{new_ver} 🚀", readme_content)
+        badge_pattern = r'\[!\[Version: [^\]]+\]\(https://img\.shields\.io/badge/version-[^%]+%20%28\d{8}%29-blue\.svg\?style=flat-square\)\]\(README\.md\)'
+        new_badge_ver = new_ver.replace('-', '--')
+        new_badge = f"[![Version: {new_ver}](https://img.shields.io/badge/version-{new_badge_ver}%20%28{today_stamp}%29-blue.svg?style=flat-square)](README.md)"
+
+        if re.search(badge_pattern, readme_content):
+            readme_content = re.sub(badge_pattern, new_badge, readme_content)
+        elif "# " in readme_content:
+            readme_content = re.sub(r'(# [^\n]+\n)', r'\1\n' + new_badge + '\n', readme_content, count=1)
+
+        with open(readme_path, "w", encoding="utf-8") as f:
+            f.write(readme_content)
+        print(f"[OK] Updated README.md title and version badge ({new_ver} - {today_stamp})")
+
+    script_rpy = os.path.join(PROJECT_DIR, "game", "script.rpy")
+    if os.path.exists(script_rpy):
+        with open(script_rpy, "r", encoding="utf-8") as f:
+            script_content = f.read()
+
+        script_content = re.sub(r'define config\.version = "[^"]+"', f'define config.version = "{new_ver}"', script_content)
+        with open(script_rpy, "w", encoding="utf-8") as f:
+            f.write(script_content)
+        print(f"[OK] Updated game/script.rpy config.version to '{new_ver}'")
+
+    print(f"\n\033[92m[SUCCESS] Version successfully bumped to {new_ver} ({today_stamp})!\033[0m")
+
 def print_help() -> None:
     default_timeout = get_default_timeout()
     print(f"""Ren'Py CLI Runner Utility
@@ -465,6 +532,7 @@ Usage:
   python manage.py check               Run custom static analysis checkers (asset integrity, rollback)
   python manage.py clean [-v|--verbose] Clean compiled Ren'Py (*.rpyc) and Python files
   python manage.py warp <scene:line>   Launch the game directly at a script line
+  python manage.py bump [part]         Bump version & date stamp in VERSION, README.md, script.rpy (minor|major|patch)
   python manage.py test [suite]        Run tests (default suite: global)
                                        Options:
                                          -s, --silent     Suppress output for passing tests, print only failures & statistics
@@ -501,6 +569,9 @@ def main() -> None:
             print("[Error] Missing warp destination. Format: game/scripts/...:line")
             sys.exit(1)
         cmd_warp(sys.argv[2])
+    elif cmd == "bump":
+        part = sys.argv[2] if len(sys.argv) > 2 else "minor"
+        cmd_bump(part)
     elif cmd == "test":
         args = sys.argv[2:]
         no_kill = False

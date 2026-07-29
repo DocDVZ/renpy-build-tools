@@ -2,7 +2,7 @@
 # Mock Ren'Py script entrypoint for testing project runner and static check suite.
 
 define config.name = _("RenPy Build Tools")
-define config.version = "1.0.0"
+define config.version = "0.1"
 
 label start:
     "Ren'Py project runner mock entrypoint."
