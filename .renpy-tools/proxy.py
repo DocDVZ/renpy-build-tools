@@ -304,10 +304,15 @@ def cmd_test(args: list[str], project_dir: str) -> None:
     silent = "-s" in args or "--silent" in args
     timeout = get_default_timeout(project_dir)
 
+    skip_next = False
     for i, a in enumerate(args):
+        if skip_next:
+            skip_next = False
+            continue
         if a in ("-t", "--timeout") and i + 1 < len(args):
             try:
                 timeout = float(args[i + 1])
+                skip_next = True
             except ValueError:
                 pass
         elif not a.startswith("-") and a != test_suite and a not in ("global",):
