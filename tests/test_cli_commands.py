@@ -99,13 +99,19 @@ class TestCLICommands(unittest.TestCase):
         self.assertTrue(os.path.exists(git_compiled))  # Ignored dir preserved
 
     def test_cmd_verify(self):
-        # Create valid environment paths
+        # Create valid environment paths for Windows, Linux, and macOS
         env_file = os.path.join(self.project_dir, ".env")
         with open(env_file, "w", encoding="utf-8") as f:
             f.write("RENPY_SDK=" + self.project_dir + "\n")
         with open(os.path.join(self.project_dir, "renpy.py"), "w") as f:
             f.write("")
         with open(os.path.join(self.project_dir, "renpy.exe"), "w") as f:
+            f.write("")
+        with open(os.path.join(self.project_dir, "renpy.sh"), "w") as f:
+            f.write("")
+        mac_bin_dir = os.path.join(self.project_dir, "Ren'Py.app", "Contents", "MacOS")
+        os.makedirs(mac_bin_dir, exist_ok=True)
+        with open(os.path.join(mac_bin_dir, "Ren'Py"), "w") as f:
             f.write("")
 
         # cmd_verify should succeed without exiting

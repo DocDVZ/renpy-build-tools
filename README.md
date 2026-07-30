@@ -69,6 +69,58 @@ Here is how this toolkit protects your game and saves you dozens of hours:
 
 ---
 
+### ⚙️ Prerequisites
+
+- **Ren'Py Compatibility**: Designed around **Ren'Py 8.5+** (Python 3 environment), though it will likely work with **Ren'Py 8.0+** as well.
+- **Python Environment**: If you have Ren'Py installed, you already have Python bundled with it.
+  
+  Verify if Python is accessible from your system command line:
+  ```bash
+  python --version
+  ```
+
+#### Configuring Path to Ren'Py Bundled Python
+
+If `python` is not added to your system `PATH` environment variable, you do not need to install Python separately. You can run CLI commands directly using the Python executable bundled inside your Ren'Py SDK installation folder:
+
+- **Windows (PowerShell / Command Prompt)**:
+  ```powershell
+  # Direct invocation using Ren'Py bundled Python:
+  C:\path\to\renpy-8.5.3-sdk\lib\py3-windows-x86_64\python.exe manage.py quickstart path/to/your-renpy-project
+  ```
+  *Alias setup (PowerShell / CMD)*:
+  ```powershell
+  # PowerShell alias (current session or profile):
+  Set-Alias -Name python -Value "C:\path\to\renpy-8.5.3-sdk\lib\py3-windows-x86_64\python.exe"
+
+  # Command Prompt (cmd.exe) macro:
+  doskey python="C:\path\to\renpy-8.5.3-sdk\lib\py3-windows-x86_64\python.exe" $*
+  ```
+
+- **Linux**:
+  ```bash
+  # Direct invocation using Ren'Py bundled Python:
+  /path/to/renpy-8.5.3-sdk/lib/py3-linux-x86_64/python manage.py quickstart path/to/your-renpy-project
+  ```
+  *Alias setup (bash / zsh)*:
+  ```bash
+  # Add alias to ~/.bashrc or ~/.zshrc:
+  alias python="/path/to/renpy-8.5.3-sdk/lib/py3-linux-x86_64/python"
+  ```
+
+- **macOS**:
+  ```bash
+  # Direct invocation using Ren'Py bundled Python (py3-mac-universal):
+  /path/to/renpy-8.5.3-sdk/lib/py3-mac-universal/python manage.py quickstart path/to/your-renpy-project
+  ```
+  *Alias setup (zsh / bash)*:
+  ```bash
+  # Add alias to ~/.zshrc or ~/.bash_profile:
+  alias python="/path/to/renpy-8.5.3-sdk/lib/py3-mac-universal/python"
+  ```
+
+---
+
 ### Workflow 1: Direct Project Integration (Recommended)
 
 Equips your game repository directly with build tools, Git hooks, AI agent rules, and CI workflows:
@@ -154,13 +206,13 @@ This repository comes pre-equipped with an agentic configuration template system
 
 During `quickstart`, `.agents/` is automatically installed into your game project root, allowing AI assistants to discover project guidelines and specialized domain skills:
 
-### 1. Project-Wide Rules (`.agents/rules/project-guide.md`)
+### 1. Project-Wide Rules (`.renpy-tools/templates/.agents.example/rules/project-guide.md`)
 - **Ren'Py 8.5+ & Python 3 Standards**: Enforces modern Python 3 OOP practices across Ren'Py script and model files.
 - **Architectural Separation**: Keeps domain models in Python classes (`game/models/`), views in Ren'Py screens (`game/screens/`), and game controllers in Ren'Py labels.
 - **File Header Requirement**: Mandates file headers (e.g. `# hub_scene.rpy` or `# player_service.py`) on all source files to preserve context during automated AI refactoring and prevent line loss in certain editor extensions (e.g., extensions like "Continue" have a bug that consistently loses the first line during edits; adding a top comment is a simple safe buffer that can be removed if not needed).
 - **Strict Verification Workflow**: Requires automated verification (`manage.py check`, `manage.py lint`, `manage.py test global -s`) before completing tasks.
 
-### 2. Specialized Workspace Skills (`.agents.example/skills/`)
+### 2. Specialized Workspace Skills (`.renpy-tools/templates/.agents.example/skills/`)
 AI assistants read these instruction packages to follow best practices during code generation:
 - **`renpy-scripting`**: Syntax standards, Python 3 integration, dialogue structures, choice menus, and screen language patterns.
 - **`renpy-assets`**: Visual asset resolution guidelines (16:9 native, 4K supersampling via Ren'Py transforms), audio formats (`.opus`/`.ogg`), and case-sensitive path naming rules.
