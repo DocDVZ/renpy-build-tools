@@ -101,6 +101,29 @@ label start:
         issues = static_checks.check_label_indentation(self.project_dir)
         self.assertTrue(any(i.issue_type == "unindented_label_statement" for i in issues))
 
+    def test_label_indentation_top_level_constructs_no_false_positives(self):
+        self._create_rpy("script.rpy", '''
+# script.rpy
+label test_dialogue_hints:
+    sci_fi_ai "If tactical engagements occur, remember the fleet maneuvers."
+
+menu test_dialogue_hints_menu:
+    sci_fi_ai "Select an option to test different modes of the dialogue hints prototype:"
+    "Option 1":
+        pass
+
+screen test_screen:
+    frame:
+        text "Test"
+
+init python:
+    x = 10
+''')
+
+        issues = static_checks.check_label_indentation(self.project_dir)
+        self.assertEqual(len(issues), 0)
+
+
     def test_label_declarations(self):
         self._create_rpy("script.rpy", '''
 # script.rpy

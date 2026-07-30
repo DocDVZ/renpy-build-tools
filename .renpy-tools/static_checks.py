@@ -55,6 +55,12 @@ DECLARATION_KEYWORDS = (
     "define", "default", "transform", "style", "image", "screen", "init"
 )
 
+# Top-level Ren'Py construct declarations that terminate previous block scopes
+TOP_LEVEL_CONSTRUCT_REGEX = re.compile(
+    r'^\s*(label|menu|screen|testsuite|init|define|default|transform|style|image|python|translate|layeredimage)\b'
+)
+
+
 
 def _should_ignore(line_content: str, checker_name: str) -> bool:
     """Checks if a script line contains an inline noqa ignore directive."""
@@ -322,7 +328,7 @@ def check_call_stack_flow(project_dir: str) -> List[CheckIssue]:
                 continue
 
             if current_label:
-                if indent <= current_indent and re.match(r'^\s*(label|init|define|default|transform|style)\b', code_part):
+                if indent <= current_indent and TOP_LEVEL_CONSTRUCT_REGEX.match(code_part):
                     current_label = None
                     continue
 
@@ -398,6 +404,9 @@ def check_label_indentation(project_dir: str) -> List[CheckIssue]:
 
             if in_label:
                 if indent <= label_indent:
+                    if TOP_LEVEL_CONSTRUCT_REGEX.match(code_part):
+                        in_label = False
+                        continue
                     if not stripped.startswith("#"):
                         issues.append(CheckIssue(
                             file=rel_script_path,
