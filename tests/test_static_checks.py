@@ -8,11 +8,11 @@ import sys
 import tempfile
 import unittest
 
-# Add project root to sys.path so tests can import game.libs.manage.static_checks
+# Add project root to sys.path so tests can import .renpy-tools.static_checks
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-MANAGE_DIR = os.path.join(PROJECT_ROOT, "game", "libs", "manage")
-if MANAGE_DIR not in sys.path:
-    sys.path.insert(0, MANAGE_DIR)
+RENPY_TOOLS_DIR = os.path.join(PROJECT_ROOT, ".renpy-tools")
+if RENPY_TOOLS_DIR not in sys.path:
+    sys.path.insert(0, RENPY_TOOLS_DIR)
 
 import static_checks
 

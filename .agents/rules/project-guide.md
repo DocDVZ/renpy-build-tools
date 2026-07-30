@@ -1,73 +1,45 @@
----
-trigger: always_on
----
+# project-guide.md
 
 ---
-description: Guidelines for developing Ren'Py projects with structured Python OOP architecture.
+description: Guidelines and rules for developing the Ren'Py Build Tools repository.
 ---
 
-# Ren'Py Development Rules
+# Ren'Py Build Tools Developer Guide
 
-## Core Principles
-1. **Always Verify First:** Before starting any task, read [project-guide.md](file:///.agents/rules/project-guide.md) and any relevant skill files under `.agents/skills/` to ensure compliance with project standards.
-2. **Systematic Development:**
-   - **Static Analysis & Asset Integrity:** Run `python manage.py check` to catch asset path case mismatches and save/rollback variable state issues.
-   - **Linting:** Run `python manage.py lint` to catch Ren'Py syntax, image, and label errors.
-   - **Automated Tests:** Logic and model-based changes must be accompanied by automated tests (`python manage.py test global -s`).
-   - **Warping:** Use the `warp` command to test specific scenes instead of replaying the entire game.
-3. **Coding Standards:**
-   - Follow the **Ren'Py & Python OOP Architecture Guide** outlined at the end of this document.
-   - Keep game logic in Python models/services and UI/visuals in Ren'Py screens.
-   - Use Python 3 syntax.
-   - Always use type hints.
-   - **File Headers:** Start every file with a comment containing the filename (e.g., `# hub_scene.rpy` or `# player_service.py`) to prevent loss of context during automated edits and bypass line-loss bugs in certain AI extensions (e.g., extensions like "Continue" consistently lose the first line on edit; adding a leading comment is a simple safe buffer and can be safely removed if not needed).
-4. **Communication:** Provide a high-level plan and wait for user approval before modifying files.
+## Project Overview & Description
+This repository (**Ren'Py Build Tools**) provides a portable automation toolkit, CLI management system, static analysis engines, git hooks, headless CI workflows, and automated testing frameworks for **Ren'Py 8.5+ (Python 3)** visual novel projects.
 
-## Workflow
-- **Plan:** Outline the change and files affected.
-- **Implement:** Write code following the project's style.
-- **Test & Validate:**
-  - Run `python manage.py check`.
-  - Run `python manage.py lint`.
-  - Execute automated tests (`python manage.py test global -s`).
-  - Warp to the modified area to verify visual consistency.
+Key components of this repository:
+- **CLI Runner (`manage.py`)**: Thin generic launcher resolving version and proxying commands to `.renpy-tools/proxy.py`.
+- **Static Analysis Engine (`.renpy-tools/static_checks.py`)**: Custom checkers for asset casing, save/rollback variable state, call stack flow, label indentation, init declarations, and transform/style variable references.
+- **Quickstart & Updater (`.renpy-tools/quickstart.py`, `.renpy-tools/updater.py`)**: Automated project installer and version updater engine.
+- **Tool Suite Unit Tests (`tests/`)**: Python unit tests (`test_static_checks.py`, `test_quickstart_and_update.py`) for verifying build tool functionality.
+- **Git Hook Setup (`.githooks/pre-push`)**: Automated pre-push validation script executing tool unit tests.
+- **CI Workflows (`.github/workflows/ci.yml`)**: Headless display (Xvfb) & Mesa DRI software rendering runner configurations.
+- **Shareable Component Templates (`.renpy-tools/templates/`)**: Consolidated starter rules, skills, CI workflows, and git hooks templates deployed to target projects during `quickstart` and `update`.
 
 ---
 
-## Workspace Skills
-This workspace uses specialized agent skills configured under `.agents/skills/`. The AI assistant automatically detects and applies them during code generation:
-1. **[renpy-scripting](file:///.agents/skills/renpy-scripting/SKILL.md)**: Guides correct Ren'Py script coding standards, Python 3 syntax, and screen language.
-2. **[renpy-assets](file:///.agents/skills/renpy-assets/SKILL.md)**: Standardizes visual asset resolution (16:9, 4K supersampling), audio formats, and file naming.
-3. **[renpy-development](file:///.agents/skills/renpy-development/SKILL.md)**: Guides debugging, state entity design (save/load/rollback), and CLI management commands.
-4. **[renpy-testing](file:///.agents/skills/renpy-testing/SKILL.md)**: Guides automated test design, E2E UI testing, and CI headless verification.
+## Core Guidelines & Workflow
 
----
+### 1. Coding Standards & Reference Guidance
+- Write clean, modern **Python 3.12+** code with type hints across all Python files (`manage.py`, `.renpy-tools/*.py`, test scripts).
+- Keep code cross-platform compatible (Windows, Linux, macOS). Always use `os.path` or `pathlib` for file operations and parse UTF-8 log files with BOM handling (`encoding="utf-8-sig"` where necessary).
+- **File Header Requirement**: Start every file with a leading filename comment (e.g., `# manage.py` or `# static_checks.py`) to prevent context loss during automated edits.
+- **Ren'Py Reference Guidance (`.renpy-tools/templates/.agents.example/`)**: Check `.renpy-tools/templates/.agents.example/` for Ren'Py-specific workspace skills and guidance (`renpy-scripting`, `renpy-assets`, `renpy-development`, `renpy-testing`). It contains recommendations on Ren'Py code style, testing patterns, and known engine issues/nuances.
 
-## Interaction & Development Guidelines
+### 2. Testing & Verification Workflow
+- **Main Toolset Unit Test Suite**: The primary test suite for this toolset is Python `unittest` executing tests inside the `tests/` directory:
+  ```bash
+  python -m unittest discover tests
+  ```
+  Run this command to verify tool engine logic whenever modifying `manage.py`, `static_checks.py`, or test utilities.
+- **Target Project Verification**: `python manage.py` commands (`python manage.py check`, `python manage.py lint`, `python manage.py test`) run the build tools against a target Ren'Py project (configured in `.env` via `RENPY_GAME_DIR`). Trigger these commands to verify how the tools work on an actual project setup.
 
-### 1. Planning Posture
-* **Outline First:** The agent must **never** start editing code files or executing commands immediately. Every task must begin with a concise, high-level overview of the planned changes, dependencies, and file locations.
-* **Await Approval:** If the task is complex or deviates from established systems, the agent must wait for the user to review the outline.
+### 3. Documentation & README Maintenance Requirement
+- **ALWAYS update README.md** whenever introducing functional changes, new CLI flags or commands, new static checks, or modified workflow procedures.
+- Ensure all usage tables, directory structure trees, and technical troubleshooting guides reflect current codebase behavior.
 
-### 2. Ren'Py & Python OOP Architecture Guide
-To maintain clean separation of concerns and leverage Python 3 in Ren'Py 8.x:
-
-* **Domain Models (State & Entities):**
-  - Define pure Python data classes or state models in dedicated Python files (e.g., `game/models/`).
-  - Mutable state-holding classes defined in `init python:` blocks must inherit from `renpy.store.object` (or `NoRollback` for transient session data) so Ren'Py records mutations for saves and rollbacks.
-  - Instantiate global model instances at script level using `default` (e.g., `default player = Player("Hero")`).
-
-* **Repositories & State Containers:**
-  - Encapsulate data access and collection lookup logic inside repository classes (e.g., `CharacterRepository`, `InventoryManager`).
-  - Declare state containers at script level via `default` to ensure state changes (additions, removals, updates) persist cleanly across saves and rollbacks.
-
-* **Services & Business Logic:**
-  - Place core gameplay algorithms, calculations, and state transformations inside dedicated service modules/classes (e.g., `game/services/combat_service.py`).
-  - Keep services visual-agnostic: services perform state transitions and return results without directly triggering visual transitions, `renpy.show()`, or screen calls.
-
-* **Controllers (Script Flow):**
-  - Ren'Py labels (`label scene_name:`) act as scene controllers. They handle narrative progression, invoke service methods to process player choices, evaluate conditions, and branch to subsequent labels.
-
-* **Views (Screens & Presentation):**
-  - Ren'Py screens (`screen name:`) represent the presentation layer. They bind directly to model attributes or service state and trigger actions using Screen Actions (e.g., `action Function(service.do_action)`).
-  - Avoid inline state mutation inside screen block evaluations; perform mutations strictly inside action callbacks or Python service methods.
+### 4. Version Bumping Requirement
+- **ALWAYS ask the user about version bumping** when introducing functional changes, new features, or structural refactoring.
+- If approved, update the version string in `VERSION` and the version badge link/label in `README.md`.

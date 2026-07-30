@@ -1,6 +1,6 @@
-# Ren'Py Build Tools v0.1 🚀
+# Ren'Py Build Tools v0.2 🚀
 
-[![Version: 0.1](https://img.shields.io/badge/version-0.1%20%2820260730%29-blue.svg?style=flat-square)](README.md)
+[![Version: 0.2](https://img.shields.io/badge/version-0.2%20%2820260730%29-blue.svg?style=flat-square)](README.md)
 [![Ren'Py 8.5+](https://img.shields.io/badge/Ren'Py-8.5%2B%20%28Python%203%29-ff69b4?style=flat-square)](https://www.renpy.org/)
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](https://opensource.org/licenses/MIT)
@@ -15,8 +15,8 @@ This toolkit provides CLI project management, custom static analysis checkers, g
 
 - [Features](#-features)
 - [How It Helps You (Even If You're Not a Software Engineer!)](#-how-it-helps-you-even-if-youre-not-a-software-engineer)
-- [Quick Start: Adding to Any Ren'Py Project](#-quick-start-adding-to-any-renpy-project)
-- [AI Agent Rules & Skills (`.agents/`)](#-ai-agent-rules--skills-agents)
+- [Quick Start & Automated Installation](#-quick-start--automated-installation)
+- [AI Agent Rules & Skills (`.agents`)](#-ai-agent-rules--skills-agents)
 - [CLI Runner Reference (`manage.py`)](#-cli-runner-reference-managepy)
 - [Custom Static Analysis (`static_checks.py`)](#-custom-static-analysis-static_checkspy)
 - [Git Pre-Push Hook Setup](#-git-pre-push-hook-setup)
@@ -28,10 +28,10 @@ This toolkit provides CLI project management, custom static analysis checkers, g
 
 ## ✨ Features
 
-- **CLI Management Runner (`manage.py`)**: Unified cross-platform CLI script for running, linting, testing, warping, and cleaning compiled project files.
-- **Asset Integrity Checker**: Case-sensitivity validation across script references and disk files to prevent runtime crashes on Linux servers and Steam Deck.
-- **Save & Rollback Bug Detector**: Static analysis engine that flags dynamic variables improperly declared in `init python:` blocks instead of `default`.
-- **AI Agent Integration (`.agents/`)**: Pre-configured rules and workspace skills for AI Coding Assistants (e.g., Antigravity, Cursor, Windsurf, Copilot) enforcing project architecture, asset conventions, save/rollback safety, and testing standards automatically.
+- **CLI Management Runner (`manage.py`)**: Unified cross-platform thin CLI launcher for running, linting, testing, warping, and cleaning compiled project files.
+- **Automated Installation & Updates (`quickstart` / `update`)**: Single-command quickstart setup for target Ren'Py projects and automated updates to keep build tools current.
+- **Custom Static Analysis Checks**: Validation engine checking asset path casing for Steam Deck / Linux compatibility, save/rollback variable state safety, and script flow integrity.
+- **AI Agent Integration (`.agents`)**: Pre-configured rules and workspace skills template for AI Coding Assistants (e.g., Antigravity, Cursor, Windsurf, Copilot) enforcing project architecture, asset conventions, save/rollback safety, and testing standards automatically.
 - **Git Push Hook Integration**: Prevents broken code, missing assets, or failing unit tests from reaching your remote repository.
 - **Headless CI Pipeline (GitHub Actions)**: Caches Ren'Py SDKs, sets up virtual 1080p display buffers (`Xvfb`), configures software OpenGL rendering (`Mesa DRI`), and publishes automated build summaries.
 - **Comprehensive Testing Framework**: Patterns for unit logic tests, `pickle` serialization checks, rollback state simulation, and spatial E2E screen UI testing (`renpy.test`).
@@ -63,90 +63,156 @@ Here is how this toolkit protects your game and saves you dozens of hours:
 
 ---
 
-## 📦 Quick Start Guide
+## 📦 Quick Start & Automated Installation
 
-This toolkit supports two integration workflows: **Standalone Usage** (running tools from a centralized folder without adding tool files to your game repository) or **Direct Project Integration** (copying build tools directly into your game project).
+`renpy-build-tools` supports two flexible integration workflows: **Direct Project Integration** (installing build tools into your game project root) or **Standalone Usage** (running build tools from a central folder without copying any files into your game repository).
 
 ---
 
-### Option 1: Standalone Usage (Recommended for Centralized Management)
+### ⚙️ Prerequisites
 
-You can run static checks and management tasks on any external Ren'Py game project without copying tool files into your game repository.
+- **Ren'Py Compatibility**: Designed around **Ren'Py 8.5+** (Python 3 environment), though it will likely work with **Ren'Py 8.0+** as well.
+- **Python Environment**: If you have Ren'Py installed, you already have Python bundled with it.
+  
+  Verify if Python is accessible from your system command line:
+  ```bash
+  python --version
+  ```
 
-1. **Configure target project location in `.env`**:
-   Copy `.env.example` to `.env` inside `renpy-build-tools` and configure `RENPY_SDK` and `RENPY_GAME_DIR`:
-   ```ini
-   RENPY_SDK=C:\renpy\renpy-8.5.3-sdk
+#### Configuring Path to Ren'Py Bundled Python
 
-   # Point to your Ren'Py game source directory (absolute or relative path)
-   RENPY_GAME_DIR=C:\Projects\MyRenpyGame\game
+If `python` is not added to your system `PATH` environment variable, you do not need to install Python separately. You can run CLI commands directly using the Python executable bundled inside your Ren'Py SDK installation folder:
+
+- **Windows (PowerShell / Command Prompt)**:
+  ```powershell
+  # Direct invocation using Ren'Py bundled Python:
+  C:\path\to\renpy-8.5.3-sdk\lib\py3-windows-x86_64\python.exe manage.py quickstart path/to/your-renpy-project
+  ```
+  *Alias setup (PowerShell / CMD)*:
+  ```powershell
+  # PowerShell alias (current session or profile):
+  Set-Alias -Name python -Value "C:\path\to\renpy-8.5.3-sdk\lib\py3-windows-x86_64\python.exe"
+
+  # Command Prompt (cmd.exe) macro:
+  doskey python="C:\path\to\renpy-8.5.3-sdk\lib\py3-windows-x86_64\python.exe" $*
+  ```
+
+- **Linux**:
+  ```bash
+  # Direct invocation using Ren'Py bundled Python:
+  /path/to/renpy-8.5.3-sdk/lib/py3-linux-x86_64/python manage.py quickstart path/to/your-renpy-project
+  ```
+  *Alias setup (bash / zsh)*:
+  ```bash
+  # Add alias to ~/.bashrc or ~/.zshrc:
+  alias python="/path/to/renpy-8.5.3-sdk/lib/py3-linux-x86_64/python"
+  ```
+
+- **macOS**:
+  ```bash
+  # Direct invocation using Ren'Py bundled Python (py3-mac-universal):
+  /path/to/renpy-8.5.3-sdk/lib/py3-mac-universal/python manage.py quickstart path/to/your-renpy-project
+  ```
+  *Alias setup (zsh / bash)*:
+  ```bash
+  # Add alias to ~/.zshrc or ~/.bash_profile:
+  alias python="/path/to/renpy-8.5.3-sdk/lib/py3-mac-universal/python"
+  ```
+
+---
+
+### Workflow 1: Direct Project Integration (Recommended)
+
+Equips your game repository directly with build tools, Git hooks, AI agent rules, and CI workflows:
+
+1. **Run quickstart**:
+   ```bash
+   python manage.py quickstart path/to/your-renpy-project
    ```
-   *(Or relative path, e.g. `RENPY_GAME_DIR=../MyRenpyGame/game`)*
+   *If path is omitted, `quickstart` will prompt you interactively.*
 
-2. **Run verification & static checks**:
+2. **Automated Steps performed by Quickstart**:
+   - Verifies the target path is a valid Ren'Py project (checks `game/` folder & `.rpy` scripts).
+   - Installs the ultra-thin `manage.py` launcher in your project root.
+   - Installs tool binaries & templates into `.renpy-tools/rtools-<version>/`.
+   - Generates `.renpy-tools/CURRENT_VERSION`.
+   - Optionally deploys AI Agent guidelines (`.agents`), CI workflows (`.github`), and Git pre-push hooks (`.githooks`).
+   - Auto-detects your Ren'Py SDK location and configures `.env`.
+   - Automatically executes `python manage.py setup`.
+
+*Pass `-a` / `--all` to accept all component installations automatically:*
+```bash
+python manage.py quickstart path/to/your-renpy-project --all
+```
+
+---
+
+### Workflow 2: Standalone Usage Mode (Centralized Management)
+
+If you prefer **NOT** to add tool files to your Ren'Py game repository, you can manage and inspect external game projects directly from a central `renpy-build-tools` installation:
+
+1. **Run quickstart in standalone mode**:
+   ```bash
+   python manage.py quickstart path/to/your-renpy-project --standalone
+   ```
+   *(Or pass `-s` / select Option 2 interactively).*
+
+2. **Run CLI commands from the central tool directory**:
    ```bash
    python manage.py verify
    python manage.py check
+   python manage.py lint
    ```
+   *`renpy-build-tools` will target the external Ren'Py project configured in `.env` (`RENPY_GAME_DIR=path/to/your-renpy-project/game`) without modifying any files inside your game repository.*
 
 ---
 
-### Option 2: Direct Project Integration (Copying into Game Repository)
+### Automated Updates (`update` & `version`)
 
-To equip your Ren'Py game project directly with this build system, copy the following files into your project repository. 
+Check your current version or update your installed build tools at any time:
 
-> 💡 **Why Direct Integration?**: This approach enables your project to fully utilize the provided **Git pre-push hooks** (`.githooks/pre-push`) and **Headless GitHub Actions CI workflows** (`.github.example/workflows/ci.yml`), which expect `manage.py` and static check engines to be present directly within your game project root.
+```bash
+# Check installed tool version
+python manage.py version
+
+# Check remote repository and update to latest release
+python manage.py update
+```
+
+---
+
+### Project Structure (Post-Installation)
 
 ```
 YourRenpyProject/
-├── manage.py                          <- Copy to project root
-├── game/
-│   ├── script.rpy                     <- Starter entrypoint
-│   └── libs/manage/
-│       └── static_checks.py           <- Custom static analysis tools engine
-├── .env.example                       <- Copy to project root (rename copy to .env)
-├── .gitignore                         <- Copy to project root
-├── .githooks/
-│   └── pre-push                       <- Copy to .githooks/
-├── .github.example/
-│   └── workflows/
-│       └── ci.yml                     <- Template: Copy to .github/workflows/ci.yml
-└── examples/
-    └── test_example.rpy               <- Reference starter template for tests
+├── manage.py                          <- Ultra-thin generic launcher
+├── .renpy-tools/
+│   ├── CURRENT_VERSION                <- Tracks active tool version
+│   └── rtools-0.1/                    <- Versioned core engine & templates
+│       ├── proxy.py
+│       ├── static_checks.py
+│       └── templates/                 <- .agents.example, .github.example, .githooks.example
+├── .env                               <- Local SDK paths & configuration
+├── .agents/                           <- AI agent guidelines & skills
+├── .github/                           <- Headless GitHub Actions CI workflow
+└── .githooks/                         <- Git pre-push hook (runs check, lint, test)
 ```
-
-> [!WARNING]
-> **Do NOT touch or copy the `.github/` folder directly from this repository.** The `.github/` directory in this tools repository is dedicated exclusively to CI workflows for testing these build tools. For setting up CI in your own Ren'Py game project, copy `.github.example/workflows/ci.yml` into `.github/workflows/ci.yml` in your game repository!
-
-#### Setup Steps for Option 2:
-1. **Configure local environment**:
-   Copy `.env.example` to `.env` in your project root and set your local Ren'Py SDK root directory:
-   ```ini
-   RENPY_SDK=C:\renpy\renpy-8.5.3-sdk
-   ```
-   > 🔒 **Security & Team Note**: Ensure `.env` is listed in your `.gitignore` file. The `.env` file contains machine-specific local paths and secrets, so it should **never** be committed to your public Git repository.
-
-2. **Configure Git hooks & verify environment**:
-   Run the setup command from your terminal:
-   ```bash
-   python manage.py setup
-   ```
 
 ---
 
 ## 🤖 AI Agent Rules & Skills (`.agents/`)
 
-This repository comes pre-equipped with an agentic configuration system designed for modern AI Coding Assistants (e.g., Antigravity, Cursor, Windsurf, GitHub Copilot).
+This repository comes pre-equipped with an agentic configuration template system designed for modern AI Coding Assistants (e.g., Antigravity, Cursor, Windsurf, GitHub Copilot).
 
-By placing the `.agents/` folder in your project root, AI assistants automatically discover project guidelines and specialized domain skills:
+During `quickstart`, `.agents/` is automatically installed into your game project root, allowing AI assistants to discover project guidelines and specialized domain skills:
 
-### 1. Project-Wide Rules (`.agents/rules/project-guide.md`)
+### 1. Project-Wide Rules (`.renpy-tools/templates/.agents.example/rules/project-guide.md`)
 - **Ren'Py 8.5+ & Python 3 Standards**: Enforces modern Python 3 OOP practices across Ren'Py script and model files.
 - **Architectural Separation**: Keeps domain models in Python classes (`game/models/`), views in Ren'Py screens (`game/screens/`), and game controllers in Ren'Py labels.
 - **File Header Requirement**: Mandates file headers (e.g. `# hub_scene.rpy` or `# player_service.py`) on all source files to preserve context during automated AI refactoring and prevent line loss in certain editor extensions (e.g., extensions like "Continue" have a bug that consistently loses the first line during edits; adding a top comment is a simple safe buffer that can be removed if not needed).
 - **Strict Verification Workflow**: Requires automated verification (`manage.py check`, `manage.py lint`, `manage.py test global -s`) before completing tasks.
 
-### 2. Specialized Workspace Skills (`.agents/skills/`)
+### 2. Specialized Workspace Skills (`.renpy-tools/templates/.agents.example/skills/`)
 AI assistants read these instruction packages to follow best practices during code generation:
 - **`renpy-scripting`**: Syntax standards, Python 3 integration, dialogue structures, choice menus, and screen language patterns.
 - **`renpy-assets`**: Visual asset resolution guidelines (16:9 native, 4K supersampling via Ren'Py transforms), audio formats (`.opus`/`.ogg`), and case-sensitive path naming rules.
@@ -161,19 +227,23 @@ AI assistants read these instruction packages to follow best practices during co
 
 | Command | Description |
 | :--- | :--- |
+| `python manage.py quickstart [path]` | Installs build tools, launcher, AI rules, CI, and git hooks into a project (pass `-s` / `--standalone` for standalone mode, `-a` / `--all` for non-interactive). |
+| `python manage.py update` | Checks GitHub repository and updates installed build tools to the latest version. |
+| `python manage.py version` | Displays the current installed version and active source directory. |
 | `python manage.py run` | Launches the game locally. |
 | `python manage.py lint` | Executes Ren'Py's built-in static analysis syntax and label checks. |
 | `python manage.py check` | Executes custom static analysis checkers (asset integrity, save/rollback, call stack flow, label declarations, styles, transforms). |
 | `python manage.py clean [-v]` | Cleans compiled `.rpyc` and `.pyc` files across the project and reports space freed. |
 | `python manage.py warp <file:line>` | Launches the engine and warps directly to a script file and line number (e.g. `game/scripts/scenes/hub.rpy:45`). |
 | `python manage.py test [suite] [-s]` | Runs automated tests with real-time output streaming or silent mode (`-s`). |
-| `python manage.py setup` | Registers `.githooks/` in Git configuration (`core.hooksPath`) and runs environment verification. |
+| `python manage.py bump [part]` | Bumps version string in `VERSION`, `README.md`, and `game/script.rpy` (`minor`, `major`, `patch`). |
+| `python manage.py setup [--skip-hooks]` | Registers `.githooks/` in Git configuration (`core.hooksPath`) and runs environment verification. |
+| `python manage.py verify` | Verifies project paths, `.env` file, and Ren'Py SDK binaries. |
 
 ### Environment Parameters (`.env` or OS Environment)
 `manage.py` reads options from a local `.env` file or system environment variables:
 - `RENPY_SDK`: Path to your local Ren'Py SDK root folder (e.g., `C:\renpy\renpy-8.5.3-sdk`).
 - `RENPY_GAME_DIR`: Configurable path to your game source folder relative to project root (Default: `game`).
-- `RENPY_MANAGE_LIB_DIR`: Configurable path to management libraries folder relative to project root (Default: `game/libs/manage`).
 - `RENPY_TESTS_DIR`: Configurable path to your game's automated tests directory relative to project root (Default: `game/scripts/tests`).
 - `RENPY_TEST_TIMEOUT`: Default execution safety timeout in seconds for test suites (Default: `30.0`).
 
@@ -187,7 +257,7 @@ AI assistants read these instruction packages to follow best practices during co
 
 ---
 
-## 🔍 Custom Static Analysis (`game/libs/manage/static_checks.py`)
+## 🔍 Custom Static Analysis (`.renpy-tools/static_checks.py`)
 
 Run static analysis checks at any time with:
 ```bash

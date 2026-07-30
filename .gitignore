@@ -25,7 +25,7 @@ log.txt
 saves/
 game/saves/
 
-# IDE & Editor folders
+# IDE & Editor / Agent folders
 .vscode/
 .idea/
 *.suo
