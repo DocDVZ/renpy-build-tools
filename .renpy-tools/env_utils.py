@@ -149,3 +149,59 @@ def auto_detect_renpy_sdk(project_dir: str = None) -> str | None:
                 return os.path.abspath(match)
 
     return None
+
+def get_encryption_key(project_dir: str) -> str | None:
+    """Returns the configured encryption key from local .env or OS environment."""
+    env_vars = load_env(project_dir)
+    return (
+        env_vars.get("RPT_ENCRYPTION_KEY")
+        or env_vars.get("NSFW_ENCRYPTION_KEY")
+        or os.environ.get("RPT_ENCRYPTION_KEY")
+        or os.environ.get("NSFW_ENCRYPTION_KEY")
+    )
+
+def get_pack_warn_mb(project_dir: str) -> float:
+    """Returns warning threshold in MB for single archive packing."""
+    env_vars = load_env(project_dir)
+    raw = env_vars.get("RPT_PACK_WARN_MB") or env_vars.get("NSFW_ARCHIVE_WARN_MB") or os.environ.get("RPT_PACK_WARN_MB")
+    if raw:
+        try:
+            return float(raw)
+        except ValueError:
+            pass
+    return 500.0
+
+def get_pack_limit_mb(project_dir: str) -> float:
+    """Returns hard limit threshold in MB for single archive packing."""
+    env_vars = load_env(project_dir)
+    raw = env_vars.get("RPT_PACK_LIMIT_MB") or env_vars.get("NSFW_ARCHIVE_LIMIT_MB") or os.environ.get("RPT_PACK_LIMIT_MB")
+    if raw:
+        try:
+            return float(raw)
+        except ValueError:
+            pass
+    return 1000.0
+
+def get_obfuscate_paths(project_dir: str) -> bool:
+    """Returns whether output archive folder paths/filenames should be obfuscated."""
+    env_vars = load_env(project_dir)
+    raw = env_vars.get("RPT_OBFUSCATE_PATHS") or os.environ.get("RPT_OBFUSCATE_PATHS") or "false"
+    return raw.strip().lower() in ("true", "1", "yes")
+
+def get_aliases(project_dir: str) -> dict[str, tuple[str, str]]:
+    """Parses alias definitions from local .env (e.g. alias.assets_pack=src dst or RPT_ALIAS_ASSETS=src dst)."""
+    env_vars = load_env(project_dir)
+    aliases = {}
+    for key, val in env_vars.items():
+        alias_name = None
+        if key.startswith("alias."):
+            alias_name = key[len("alias."):]
+        elif key.startswith("RPT_ALIAS_"):
+            alias_name = key[len("RPT_ALIAS_"):].lower()
+        
+        if alias_name and val:
+            parts = val.split()
+            if len(parts) >= 2:
+                aliases[alias_name] = (parts[0], parts[1])
+    return aliases
+
