@@ -36,10 +36,17 @@ Key components of this repository:
   Run this command to verify tool engine logic whenever modifying `manage.py`, `static_checks.py`, or test utilities.
 - **Target Project Verification**: `python manage.py` commands (`python manage.py check`, `python manage.py lint`, `python manage.py test`) run the build tools against a target Ren'Py project (configured in `.env` via `RENPY_GAME_DIR`). Trigger these commands to verify how the tools work on an actual project setup.
 
-### 3. Documentation & README Maintenance Requirement
-- **ALWAYS update README.md** whenever introducing functional changes, new CLI flags or commands, new static checks, or modified workflow procedures.
-- Ensure all usage tables, directory structure trees, and technical troubleshooting guides reflect current codebase behavior.
+### 3. Documentation Maintenance & File Distinction
+Maintain clear separation of concerns between project documentation files:
+- **`README.md` (Landing Page, Quickstart & High-Level Overview)**:
+  - Serves as the primary entry point for users and developers.
+  - Contains project badges, high-level features overview (with direct links to `FEATURES.md`), non-engineer benefits guide, installation prerequisites, and Quick Start usage workflows (Direct & Standalone modes).
+  - **Update `README.md`** when modifying quickstart workflows, installation prerequisites, directory structure trees, high-level features overviews, or version badges.
+- **`FEATURES.md` (Detailed Technical Reference)**:
+  - Serves as the comprehensive reference guide for all build tools functionality.
+  - Contains detailed sections on AI Agent Rules & Skills (`.agents/`), full CLI Runner Reference (`manage.py`) & environment flags, Asset Encryption & Archiving (`pack`/`unpack`), Custom Static Analysis Checkers (`static_checks.py`), Git Pre-Push Hooks, Headless GitHub Actions CI Pipeline, E2E Testing Framework, and Known Nuances & Technical Troubleshooting Guide.
+  - **Update `FEATURES.md`** when adding or updating CLI flags/commands, custom static analysis rules, asset encryption options, CI configurations, testing flags, or troubleshooting solutions.
 
 ### 4. Version Bumping Requirement
 - **ALWAYS ask the user about version bumping** when introducing functional changes, new features, or structural refactoring.
-- If approved, update the version string in `VERSION` and the version badge link/label in `README.md`.
+- If approved, run `python manage.py bump [part]` to update the version string in `VERSION`, `README.md`, and `game/script.rpy`.

@@ -1,6 +1,6 @@
-# Ren'Py Build Tools v0.2.1 🚀
+# Ren'Py Build Tools v0.3 🚀
 
-[![Version: 0.2.1](https://img.shields.io/badge/version-0.2.1%20%2820260730%29-blue.svg?style=flat-square)](README.md)
+[![Version: 0.3](https://img.shields.io/badge/version-0.3%20%2820260731%29-blue.svg?style=flat-square)](README.md)
 [![Ren'Py 8.5+](https://img.shields.io/badge/Ren'Py-8.5%2B%20%28Python%203%29-ff69b4?style=flat-square)](https://www.renpy.org/)
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?style=flat-square&logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=flat-square)](https://opensource.org/licenses/MIT)
