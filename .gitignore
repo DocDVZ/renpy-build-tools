@@ -1,3 +1,7 @@
+# Directories that Ren'Py changes files in.
+/game/saves
+/game/cache
+
 # Local environment configuration
 .env
 
@@ -20,6 +24,7 @@ lint_output.txt
 errors.txt
 traceback.txt
 log.txt
+vscode_renpy_warp_*.rpe*
 
 # Ren'Py save games & runtime data
 saves/

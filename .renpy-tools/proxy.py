@@ -53,6 +53,10 @@ Testing Commands:
                                               --exclude-e2e    Run all testsuites except E2E UI testsuites
                                               --no-kill        Keep the process alive for manual runs
                                               --timeout <sec>  Set safety timeout in seconds
+
+Asset Encryption & Archiving Commands:
+  python manage.py pack <src> <dst> | <alias> Pack folder tree into encrypted archives
+  python manage.py unpack <src> <dst> | <alias> Unpack archives and restore folder tree (with backups)
 """
 
 def cmd_verify(project_dir: str) -> None:
@@ -545,6 +549,20 @@ def run_command(command: str, args: list[str], project_dir: str = None) -> None:
         cmd_bump(part, p_dir)
     elif cmd == "test":
         cmd_test(args, p_dir)
+    elif cmd == "pack":
+        from archive_utils import pack_assets
+        try:
+            pack_assets(p_dir, args)
+        except ValueError as e:
+            print(e)
+            sys.exit(1)
+    elif cmd == "unpack":
+        from archive_utils import unpack_assets
+        try:
+            unpack_assets(p_dir, args)
+        except ValueError as e:
+            print(e)
+            sys.exit(1)
     else:
         print(f"[Error] Unknown command: '{command}'\n")
         print(get_help())
