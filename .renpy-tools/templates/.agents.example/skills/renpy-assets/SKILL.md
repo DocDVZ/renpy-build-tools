@@ -28,6 +28,18 @@ Use this skill when managing, organizing, or generating assets for a Ren'Py proj
   ```
 - **Memory & VRAM Management:** 4K assets require $2.25\times$ more VRAM/RAM than 1440p assets. Use oversized assets selectively for key background scenes to avoid exceeding `config.image_cache_size_mb` and causing transition stuttering.
 
+### 2.1 9-Slice Frame Scaling & Oversized Assets
+- **Oversized Asset Behavior with `Frame`:** Ren'Py's `Frame` displayable calculates corner inset parameters (`left`, `top`, `right`, `bottom`) in **source image pixels**.
+- **The Issue:** Passing an oversized image (e.g., 2000x3000px) directly to `Frame` causes the unscaled corner cuts to exceed target container dimensions, resulting in oversized borders or broken layouts.
+- **Rule:** Always scale down oversized frame assets using `Transform(..., zoom=scale)` or `Transform(..., size=(w, h))` *before* passing the displayable to `Frame`:
+  ```renpy
+  # BAD: Oversized source corners (500px) exceed target size (380x680)
+  add Frame("images/ui/png/Frame_big.png", 500, 500) xsize 380 ysize 680
+
+  # GOOD: Pre-scale image resolution first, then apply 9-slice cut
+  add Frame(Transform("images/ui/png/Frame_big.png", zoom=0.2), 100, 100) xsize 380 ysize 680
+  ```
+
 ### 3. Folder Structure & Naming Conventions
 Organize files cleanly inside the `game/` folder:
 
