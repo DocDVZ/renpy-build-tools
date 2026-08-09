@@ -27,7 +27,9 @@ Use this skill when writing or refactoring Ren'Py script (`.rpy`) files and embe
 ### 2. Python 3 Integration & OOP Best Practices
 Ren'Py 8.x runs natively on Python 3. Follow modern Python standard practices:
 
-- **Type Hints:** Use Python type annotations across models, services, and helper functions:
+- **Wildcard Imports for Module Classes:** When importing more than 3 classes/types from a single module within the project (e.g. `from static_checks import *`), use a wildcard import (`from module import *`) instead of maintaining a long multi-line list of explicit class imports.
+- **Strict Type Hints (Avoid `Any`):** Use explicit Python type annotations across models, services, repositories, and helper functions. Avoid using `typing.Any` as it hides type contracts—prefer concrete domain models, specific primitives, or precise `Union` / `Optional` types:
+
   ```python
   init python:
       from typing import Optional, List, Dict

@@ -1,6 +1,5 @@
-# project-guide.md
-
 ---
+trigger: always_on
 description: Guidelines and rules for developing the Ren'Py Build Tools repository.
 ---
 
@@ -24,9 +23,11 @@ Key components of this repository:
 
 ### 1. Coding Standards & Reference Guidance
 - Write clean, modern **Python 3.12+** code with type hints across all Python files (`manage.py`, `.renpy-tools/*.py`, test scripts).
+- **Strict Type Hinting (Avoid `typing.Any`):** Always use strict type hints across models, services, checkers, and helper functions. Avoid using `typing.Any` as it hides type contracts—prefer concrete domain model classes, specific primitives, or precise `Union` / `Optional` types.
+- **Wildcard Imports for Module Classes:** When importing more than 3 classes/types from a single project module (e.g. `from static_checks import *`), use a wildcard import (`from module import *`) instead of maintaining a long multi-line list of explicit class imports.
 - Keep code cross-platform compatible (Windows, Linux, macOS). Always use `os.path` or `pathlib` for file operations and parse UTF-8 log files with BOM handling (`encoding="utf-8-sig"` where necessary).
 - **File Header Requirement**: Start every file with a leading filename comment (e.g., `# manage.py` or `# static_checks.py`) to prevent context loss during automated edits.
-- **Ren'Py Reference Guidance (`.renpy-tools/templates/.agents.example/`)**: Check `.renpy-tools/templates/.agents.example/` for Ren'Py-specific workspace skills and guidance (`renpy-scripting`, `renpy-assets`, `renpy-development`, `renpy-testing`). It contains recommendations on Ren'Py code style, testing patterns, and known engine issues/nuances.
+- **Ren'Py Reference Guidance (`.renpy-tools/templates/.agents.example/`)**: Check `.renpy-tools/templates/.agents.example/` for Ren'Py-specific workspace skills and guidance (`renpy-scripting`, `renpy-assets`, `renpy-development`, `renpy-testing`, `renpy-di`, `changelog-maintenance`). It contains recommendations on Ren'Py code style, testing patterns, and known engine issues/nuances.
 
 ### 2. Testing & Verification Workflow
 - **Main Toolset Unit Test Suite**: The primary test suite for this toolset is Python `unittest` executing tests inside the `tests/` directory:

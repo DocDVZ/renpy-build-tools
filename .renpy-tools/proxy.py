@@ -148,12 +148,13 @@ def cmd_run(project_dir: str) -> None:
 def cmd_lint(project_dir: str) -> None:
     sdk_dir = get_sdk_dir(project_dir)
     paths = get_sdk_paths(sdk_dir)
-    cmd = [paths["renpy_exe"], project_dir, "lint"]
+    python_exe = paths["python_exe"]
+    renpy_py = paths["renpy_py"]
+    cmd = [python_exe, renpy_py, project_dir, "lint"]
     print(f"[Runner] Executing: {' '.join(cmd)}")
     result = subprocess.run(cmd, check=False)
     if result.returncode != 0:
         sys.exit(result.returncode)
-    print(f"[Runner] No lint problems found.")
 
 def cmd_warp(warp_line: str, project_dir: str) -> None:
     sdk_dir = get_sdk_dir(project_dir)

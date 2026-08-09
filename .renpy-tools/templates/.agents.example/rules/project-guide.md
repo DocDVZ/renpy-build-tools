@@ -19,7 +19,8 @@ description: Guidelines for developing Ren'Py projects with structured Python OO
    - Follow the **Ren'Py & Python OOP Architecture Guide** outlined at the end of this document.
    - Keep game logic in Python models/services and UI/visuals in Ren'Py screens.
    - Use Python 3 syntax.
-   - Always use type hints.
+   - Always use strict type hints. Avoid using `typing.Any` as it is an antipattern; always specify concrete domain model classes, primitives, or explicit `Union`/`Optional` types.
+   - **Wildcard Imports for Module Classes:** When importing more than 3 classes/types from a single project module (e.g. `from scripts.models.game_models import *`), use wildcard imports (`from module import *`) rather than long explicit import lists.
    - **File Headers:** Start every file with a comment containing the filename (e.g., `# hub_scene.rpy` or `# player_service.py`) to prevent loss of context during automated edits and bypass line-loss bugs in certain AI extensions (e.g., extensions like "Continue" consistently lose the first line on edit; adding a leading comment is a simple safe buffer and can be safely removed if not needed).
 4. **Communication:** Provide a high-level plan and wait for user approval before modifying files.
 
@@ -36,10 +37,12 @@ description: Guidelines for developing Ren'Py projects with structured Python OO
 
 ## Workspace Skills
 This workspace uses specialized agent skills configured under `.agents/skills/`. The AI assistant automatically detects and applies them during code generation:
-1. **[renpy-scripting](file:///.agents/skills/renpy-scripting/SKILL.md)**: Guides correct Ren'Py script coding standards, Python 3 syntax, and screen language.
-2. **[renpy-assets](file:///.agents/skills/renpy-assets/SKILL.md)**: Standardizes visual asset resolution (16:9, 4K supersampling), audio formats, and file naming.
-3. **[renpy-development](file:///.agents/skills/renpy-development/SKILL.md)**: Guides debugging, state entity design (save/load/rollback), and CLI management commands.
-4. **[renpy-testing](file:///.agents/skills/renpy-testing/SKILL.md)**: Guides automated test design, E2E UI testing, and CI headless verification.
+1. **[renpy-scripting](../skills/renpy-scripting/SKILL.md)**: Guides correct Ren'Py script coding standards, Python 3 syntax, and screen language.
+2. **[renpy-assets](../skills/renpy-assets/SKILL.md)**: Standardizes visual asset resolution (16:9, 4K supersampling), audio formats, and file naming.
+3. **[renpy-development](../skills/renpy-development/SKILL.md)**: Guides debugging, state entity design (save/load/rollback), and CLI management commands.
+4. **[renpy-testing](../skills/renpy-testing/SKILL.md)**: Guides automated test design, E2E UI testing, and CI headless verification.
+5. **[renpy-di](../skills/renpy-di/SKILL.md)**: Guides Spring-like Dependency Injection, `@service`/`@repository`/`@component` stereotypes, `@post_construct` hooks, `@event_listener` declarations, and `EventBus` pub/sub.
+6. **[changelog-maintenance](../skills/changelog-maintenance/SKILL.md)**: Guides inspecting git changes, formatting release notes, and maintaining `CHANGELOG.md` in descending version order.
 
 ---
 

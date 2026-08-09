@@ -27,7 +27,8 @@ Use this skill when writing or refactoring Ren'Py script (`.rpy`) files and embe
 ### 2. Python 3 Integration & OOP Best Practices
 Ren'Py 8.x runs natively on Python 3. Follow modern Python standard practices:
 
-- **Type Hints:** Use Python type annotations across models, services, and helper functions:
+- **Wildcard Imports for Module Classes:** When importing more than 3 classes/types from a single module within the project (e.g. `from scripts.models.game_models import *`), use a wildcard import (`from module import *`) instead of maintaining a long multi-line list of explicit class imports.
+- **Strict Type Hints (Avoid `Any`):** Use explicit Python type annotations across models, services, repositories, and helper functions. Avoid using `typing.Any` as it hides type contracts—prefer concrete domain models, specific primitives, or precise `Union` / `Optional` types:
   ```python
   init python:
       from typing import Optional, List, Dict
@@ -107,6 +108,29 @@ Ren'Py 8.x runs natively on Python 3. Follow modern Python standard practices:
 ### 7. Static Data & Dictionaries Separation
 - **Place Static Data in `game/scripts/dictionaries/` or `game/data/`:** Store static item definitions, base stats, text templates, task tables, and loot probabilities in dedicated database `.rpy` or `.py` modules (e.g. `items_db.rpy`, `quest_db.rpy`).
 - **Avoid Inline Configuration:** Keep logic services, screens, and labels free of inline configuration constants by loading them from static dictionaries.
+
+### 8. Services & Lifecycle Architecture
+- **Declare Service Classes in Pure Python (`.py`):** Service classes are classes that control game logic (e.g., state transitions, business rules, calculations, task dispatch, combat/dungeon simulation, and lifecycle events). Define pure service classes inside Python modules under `game/scripts/services/` (e.g., `game_lifecycle_service.py`, `auction_service.py`, `time_system.py`).
+- **Control Imports & Lifecycle in `services.rpy`:** Use `services.rpy` as the single controller for service imports and initialization:
+  ```renpy
+  # services.rpy
+  python early:
+      from scripts.services.game_lifecycle_service import GameLifecycleService
+      from scripts.services.time_system import TimeSystem
+      from scripts.services.auction_service import AuctionService
+
+      game_lifecycle_service = GameLifecycleService()
+
+  default time_system = TimeSystem()
+  default auction_house = AuctionService(ITEM_DATABASE)
+
+  init 2 python:
+      def trigger_auction_daily_update():
+          auction_house.daily_update()
+
+      game_lifecycle_service.register_new_game_listener(trigger_auction_daily_update, priority=50)
+      game_lifecycle_service.register_new_day_listener(trigger_auction_daily_update, priority=50)
+  ```
 
 ## References & Documentation
 - [Ren'Py Language Basics](https://www.renpy.org/doc/html/language_basics.html)

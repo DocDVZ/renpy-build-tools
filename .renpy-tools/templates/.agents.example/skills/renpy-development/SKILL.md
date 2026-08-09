@@ -54,17 +54,28 @@ $ player.inventory.append(item)
 $ character_repository.members[char_id] = character
 ```
 
-### D. Wrapping Dynamic Initializations
-Because `default` variables are initialized when starting or loading a game (not at `init` time), referring to them directly in `init` blocks (e.g., for registering event handlers or time listeners) will fail with `NameError`/`AttributeError`. 
-Always wrap calls to dynamic objects inside a parameterless helper function:
+### D. Pure Python Services & Lifecycle Controller (`services.rpy`)
+Declare service classes (classes that control game logic, state transitions, business rules, calculations, and game events) in pure Python (`.py`) files inside `game/scripts/services/`.
+Control imports, service instantiations, and lifecycle hooks inside `services.rpy`:
 
-```python
-# Correct wrapper method:
+Because `default` variables are initialized when starting or loading a game (not at `init` time), referring to default service objects directly in `init` blocks (e.g., when registering lifecycle event listeners) will fail with `NameError`/`AttributeError`. 
+Always wrap calls to dynamic service objects inside a parameterless helper function in `services.rpy`:
+
+```renpy
+# game/scripts/services/services.rpy
+python early:
+    from scripts.services.game_lifecycle_service import GameLifecycleService
+    from scripts.services.auction_service import AuctionService
+
+    game_lifecycle_service = GameLifecycleService()
+
+default auction_house = AuctionService(ITEM_DATABASE)
+
 init 2 python:
-    def trigger_daily_update():
-        time_system.daily_update()  # Resolves time_system at runtime when triggered
+    def trigger_auction_daily_update():
+        auction_house.daily_update()  # Resolves default auction_house at runtime when triggered
         
-    game_lifecycle_service.register_new_day_listener(trigger_daily_update, priority=50)
+    game_lifecycle_service.register_new_day_listener(trigger_auction_daily_update, priority=50)
 ```
 
 ---
